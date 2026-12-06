@@ -41,7 +41,7 @@ try {
       await client.query('CREATE DATABASE gradpath_local_test')
     } finally { await client.end() }
     const base = `postgresql://gradpath_local:${password}@127.0.0.1:${port}/`
-    writeFileSync('.env', `DATABASE_URL="${base}gradpath_local"\nDIRECT_URL="${base}gradpath_local"\nTEST_DATABASE_URL="${base}gradpath_local_test"\nENABLE_DEMO_PROFILE_API=true\nHOST=127.0.0.1\nPORT=3001\n`, { mode: 0o600 })
+    writeFileSync('.env', `DATABASE_URL="${base}gradpath_local"\nDIRECT_URL="${base}gradpath_local"\nTEST_DATABASE_URL="${base}gradpath_local_test"\nHOST=127.0.0.1\nPORT=3001\n`, { mode: 0o600 })
     console.log('Local PostgreSQL ready. Random credentials are saved only in ignored local files.')
   } else if (action === 'start') {
     start()

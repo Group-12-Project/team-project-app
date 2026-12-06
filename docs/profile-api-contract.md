@@ -1,5 +1,7 @@
 # Sprint 2 profile API contract and acceptance criteria
 
+Sprint 3 session and authorization behavior is documented in the [current API contract](sprints/sprint-3-session-contract.md).
+
 Status: **Agreed Sprint 2 contract, as reported by John — November 11, 2026.**
 
 Tracks [#43](https://github.com/Group-12-Project/team-project-app/issues/43).

@@ -1,8 +1,22 @@
+import { demoAccounts } from '../server/auth/accounts.ts'
+import { hashPassword } from '../server/auth/password.ts'
 import { prisma } from '../server/db.ts'
 import { seedDevelopmentProfile } from './seedProfile.ts'
 
 try {
-  await seedDevelopmentProfile(prisma)
+  const [firstPassword, secondPassword] = demoAccounts.map(({ passwordVariable }) => process.env[passwordVariable])
+  if (firstPassword || secondPassword) {
+    if (!firstPassword || !secondPassword || firstPassword === secondPassword ||
+        [firstPassword, secondPassword].some((password) => password.length < 12 || password.length > 256)) {
+      throw new Error('Provisioning requires two distinct passwords of 12–256 characters.')
+    }
+    const hashes = await Promise.all([hashPassword(firstPassword), hashPassword(secondPassword)])
+    for (const [index, account] of demoAccounts.entries()) {
+      await seedDevelopmentProfile(prisma, account, hashes[index])
+    }
+  } else {
+    await seedDevelopmentProfile(prisma)
+  }
   console.log('Fictional development profile and academic data seeded; saved edits preserved.')
 } catch {
   console.error('Seeding failed. Check local configuration and applied migrations.')

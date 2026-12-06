@@ -1,5 +1,7 @@
 # Sprint 2 architecture
 
+Sprint 3 session and authorization behavior is documented in the [current API contract](sprints/sprint-3-session-contract.md).
+
 Browser: `main.jsx` injects `profileApi` into App. App loads the complete profile
 and handles loading/missing/retry states. ProfilePage saves asynchronously and
 shows success only after a validated response. ProfileEditForm edits name,

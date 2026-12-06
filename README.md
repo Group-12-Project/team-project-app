@@ -1,22 +1,11 @@
-# GradPath Sprint 2 integration
+# GradPath
 
-Current-student profile now uses Devin's PostgreSQL/Prisma backend as its source
-of truth. The UI supports committed saves, cancellation, field errors, retry and
-checking stored values after an unconfirmed save. Fictional development identity
-is not production authentication.
+Sprint 3 adds session-protected profile access and profile-change history to the
+Sprint 2 PostgreSQL/Prisma backend. See the [Sprint 3 backend setup and handoff](docs/sprints/sprint-3-backend.md)
+for migrations, fictional account provisioning, runtime database grants, and verification.
+Nick's UI integration uses the [Sprint 3 session and profile API contract](docs/sprints/sprint-3-session-contract.md).
 
-```sh
-npm ci
-# Fresh checkout with PostgreSQL 17 installed:
-npm run db:local:init
-# Or configure private .env manually; see setup guide.
-npm run db:generate
-npm run db:migrate
-npm run db:seed
-npm run server:dev
-# In another terminal:
-npm run dev
-```
+## Sprint 2 baseline references
 
 [Database setup](docs/database-setup.md) · [API contract](docs/profile-api-contract.md) ·
 [Issue matrix and verification](docs/sprint2-verification.md) ·
