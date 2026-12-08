@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import AuthenticatedApp from './AuthenticatedApp.jsx'
@@ -82,7 +82,7 @@ it('refreshes read-only history after a confirmed save', async () => {
   render(<AuthenticatedApp />)
   expect(await screen.findByText('No profile changes recorded yet.')).toBeVisible()
   await user.click(screen.getByRole('button', { name: 'Edit profile' }))
-  const field = await screen.findByLabelText('Preferred name')
+  const field = await screen.findByLabelText(/preferred name/i)
   await user.clear(field)
   await user.type(field, 'Updated Student')
   await user.click(screen.getByRole('button', { name: 'Save changes' }))
@@ -104,7 +104,7 @@ it('clears the draft on a protected 401 and opens the second account without pri
   const user = userEvent.setup()
   window.location.hash = '#/profile/edit'
   render(<AuthenticatedApp />)
-  const field = await screen.findByLabelText('Preferred name')
+  const field = await screen.findByLabelText(/preferred name/i)
   await user.clear(field)
   await user.type(field, 'Private draft')
   await user.click(screen.getByRole('button', { name: 'Save changes' }))
@@ -152,7 +152,7 @@ it('ignores a late save response from an account that signed out', async () => {
   const user = userEvent.setup()
   window.location.hash = '#/profile/edit'
   render(<AuthenticatedApp />)
-  const field = await screen.findByLabelText('Preferred name')
+  const field = await screen.findByLabelText(/preferred name/i)
   await user.clear(field)
   await user.type(field, 'Private draft')
   await user.click(screen.getByRole('button', { name: 'Save changes' }))
@@ -163,7 +163,8 @@ it('ignores a late save response from an account that signed out', async () => {
   expect(await screen.findByDisplayValue('Second Student')).toBeVisible()
   const save = fetch.mock.calls.find(([, options]) => options?.method === 'PATCH')
   expect(save[1].signal.aborted).toBe(true)
-  finishSave(json({ ...firstProfile, preferredName: 'Private draft' }))
+  await act(async () => { finishSave(json({ ...firstProfile, preferredName: 'Private draft' })) })
+  expect(window.location.hash).toBe('#/profile/edit')
   expect(await screen.findByDisplayValue('Second Student')).toBeVisible()
   expect(screen.queryByDisplayValue('Private draft')).not.toBeInTheDocument()
 })
