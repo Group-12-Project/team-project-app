@@ -12,6 +12,8 @@ Reviewed December 8, 2026 against the [tested Sprint 3 implementation](https://g
 | Profile change history | Observed baseline gap. Profile edits had no student-visible change events. | Integrity and Confidentiality · Processing and Storage · Technology and Policies and Practices | Users could save a change but had no record showing when fields changed. The new code writes the event in the profile transaction and records actor/profile references, time, and changed field names. Tests covered account isolation and rollback if event writing fails. See [profile repository](../../server/profile/repository.ts) and [API contract](sprint-3-session-contract.md). | Return account-scoped history with a bounded result, record only the necessary metadata, and establish an event retention procedure. | Medium. History verified in the candidate. Event retention remains an open governance decision. [#64](https://github.com/Group-12-Project/team-project-app/issues/64), [#69](https://github.com/Group-12-Project/team-project-app/issues/69), [#70](https://github.com/Group-12-Project/team-project-app/issues/70). |
 | HTTP request handling | Potential availability risk. Request time is bounded, while route-level rate control remains deferred. | Availability · Transmission and Processing · Technology and Policies and Practices | The [JSON reader](../../server/json.ts) limits retained content to 16 KiB and consumes the request before returning an oversize error. The [HTTP server](../../server/app.ts) sets a request timeout. Sustained traffic could consume server capacity. This is a risk assessment based on the code. | Evaluate request, concurrency, and sign-in rate limits against the intended deployment. Verify that ordinary users can recover and continue signing in. | Medium. Deferred follow-up [#74](https://github.com/Group-12-Project/team-project-app/issues/74). |
 
+The candidate retains [server-side field validation](../../server/profile/validation.ts) and [sanitized error handling](../../server/profile/errors.ts). Demo data stays confined to explicit fictional setup and test paths. [CI checks](../../.github/workflows/sprint2-checks.yml) scan tracked paths for local credentials and database artifacts.
+
 ## Data handling and operating procedures
 
 | Data | Purpose and location | Handling |
@@ -23,5 +25,13 @@ Reviewed December 8, 2026 against the [tested Sprint 3 implementation](https://g
 | Recovery archives | A local, owner-only directory stores disposable snapshots for recovery drills. | A named maintainer runs the drill and controls the files. Clean up drill databases and archives after review. Backups of shared environments require an approved owner and documented access and retention. |
 
 The database maintainer should review migrations and runtime grants before a shared change. Report suspected exposure privately to the project maintainer and course team through their approved channels. Preserve sanitized evidence, revoke affected access, and document the follow-up. This review covers fictional course data. Hosting controls and institutional retention requirements remain to be confirmed before real student data is used.
+
+### Institutional references for any future real-data deployment
+
+- UNC Charlotte’s student education records policy. [University Policy 402](https://legal.charlotte.edu/policies/up-402/)
+- OneIT’s framework for classifying university information by sensitivity and required protection. [Standard for Information Classification](https://oneit.charlotte.edu/resources/standards-guidelines/standard-for-information-classification/)
+- OneIT’s process for reporting suspected incidents affecting university information resources. [Reporting guideline](https://oneit.charlotte.edu/resources/standards-guidelines/standard-for-managing-information-security-incidents/guideline-for-reporting-information-security-incidents/)
+
+For a real-data deployment, confirm who owns the records, which storage and backup locations are approved, what retention schedule applies, and who receives incident reports. The Sprint 3 assignment also requires the team to be able to explain the analysis and acknowledge AI assistance.
 
 AI assistance helped review the implementation, organize the Cube analysis, and draft the write-up. The code, issue history, and test results are linked for the team’s own validation.
