@@ -16,6 +16,7 @@ const { chromium } = await import(pathToFileURL(SPRINT3_PLAYWRIGHT_MODULE).href)
 const vite = await createServer({ server: { host: '127.0.0.1', port: 0 } })
 let browser
 let stage = 'start the browser'
+const responses = []
 
 try {
   await vite.listen()
@@ -24,6 +25,10 @@ try {
   browser = await chromium.launch()
   const page = await browser.newPage({ viewport: { width: 375, height: 812 } })
   page.setDefaultTimeout(10000)
+  page.on('response', (response) => {
+    const { pathname } = new URL(response.url())
+    if (pathname.startsWith('/api/')) responses.push(`${response.request().method()} ${pathname} ${response.status()}`)
+  })
   await page.goto(`http://127.0.0.1:${address.port}/#/profile`)
   const email = page.getByLabel('University email')
   const password = page.getByLabel('Password', { exact: true })
@@ -45,6 +50,7 @@ try {
   assert(await email.evaluate((field) => field === document.activeElement))
   assert.equal(await heading('Recovery drill edit').count(), 0)
   await noHorizontalOverflow()
+  stage = 'reject invalid credentials from the mobile form'
   await signIn('demo.student@example.invalid', 'incorrect-fictional-password')
   await page.getByText('The email or password is incorrect.').waitFor()
   assert(await password.evaluate((field) => field === document.activeElement))
@@ -89,6 +95,7 @@ try {
   console.log('Chromium Sprint 3 checks passed: keyboard sign-in and sign-out, mobile and desktop layouts, save-to-history, session loss, and account switching.')
 } catch {
   console.log(`Chromium check failed while attempting to ${stage}.`)
+  console.log('Browser API responses:', responses.join(', ') || 'none')
   process.exitCode = 1
 } finally {
   await browser?.close()
