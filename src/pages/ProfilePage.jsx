@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import ProfileEditForm from '../components/ProfileEditForm.jsx'
 import ProfileView from '../components/ProfileView.jsx'
+import ProfileHistory from '../components/ProfileHistory.jsx'
 import { saveProfile } from '../services/profileService.js'
 
 function ProfilePage({ mode = 'view', onProfileChange, profile, repository }) {
@@ -77,6 +78,7 @@ function ProfilePage({ mode = 'view', onProfileChange, profile, repository }) {
           window.location.hash = '#/profile/edit'
         }}
       />
+      {repository?.history && <ProfileHistory profile={profile} load={repository.history} />}
     </>
   )
 }

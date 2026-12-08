@@ -85,6 +85,29 @@ textarea {
   border-radius: 50%;
 }
 
+.topbar-actions {
+  display: flex;
+  gap: clamp(8px, 3vw, 20px);
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.topbar-actions .current-user {
+  overflow-wrap: anywhere;
+}
+
+.button.button--sign-out {
+  flex-shrink: 0;
+  margin: 0;
+  color: white;
+  background: transparent;
+  border-color: #9bc9b5;
+}
+
+.button.button--sign-out:focus-visible {
+  outline-color: #ffd885;
+}
+
 .app-layout {
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr);
@@ -137,6 +160,58 @@ textarea {
   border: 1px solid var(--border);
   border-radius: 16px;
   box-shadow: var(--shadow);
+}
+
+.session-content {
+  width: min(100%, 620px);
+  margin-inline: auto;
+}
+
+.session-form {
+  display: grid;
+  gap: 8px;
+}
+
+.session-form label {
+  font-weight: 650;
+}
+
+.session-form input {
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.session-form input + label {
+  margin-top: 8px;
+}
+
+.session-form button {
+  justify-self: start;
+}
+
+.profile-history {
+  margin-top: 20px;
+}
+
+.profile-history__list {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 0;
+  padding-left: 24px;
+}
+
+.profile-history__list time {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.profile-history__list p {
+  margin: 2px 0 0;
 }
 
 h1 {

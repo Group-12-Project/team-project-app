@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFile, execFileSync, spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { once } from 'node:events'
 import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
@@ -37,7 +37,7 @@ async function api(client: ReturnType<typeof createPrismaClient>) {
   const endpoint = server.address()
   assert(endpoint && typeof endpoint !== 'string')
   const origin = `http://127.0.0.1:${endpoint.port}`
-  return async (route: string, status: number, method = 'GET', cookie = '', body?: object) => {
+  const request = async (route: string, status: number, method = 'GET', cookie = '', body?: object) => {
     const response = await fetch(origin + route, {
       method,
       headers: {
@@ -50,6 +50,7 @@ async function api(client: ReturnType<typeof createPrismaClient>) {
     assert.equal(response.status, status, `${method} ${route}`)
     return response
   }
+  return Object.assign(request, { origin })
 }
 
 async function signIn(request: Awaited<ReturnType<typeof api>>, index: number) {
@@ -175,6 +176,26 @@ try {
   })
   assert.equal(verification.status, 0)
   console.log('Independent run of the Sprint 3 session, history, rollback, and restricted-role suite passed.')
+
+  if (env.SPRINT3_PLAYWRIGHT_MODULE) {
+    stage = 'verify the browser session and profile flows'
+    // Keep this process available to serve the real API while Chromium runs.
+    const passed = await new Promise((resolve) => {
+      execFile(process.execPath, [path.join(repo, 'scripts/verify-sprint3-browser.mjs')], {
+        cwd: repo, env: {
+          ...env,
+          PROFILE_API_TARGET: sourceRequest.origin,
+          SPRINT3_BROWSER_PASSWORD_ONE: passwords[0],
+          SPRINT3_BROWSER_PASSWORD_TWO: passwords[1],
+          SPRINT3_BROWSER_SECOND_NAME: otherProfile.preferredName,
+        },
+      }, (error, stdout) => {
+        process.stdout.write(stdout)
+        resolve(!error)
+      })
+    })
+    assert(passed)
+  }
 } catch {
   console.error(`Recovery drill failed while attempting to ${stage}.`)
   process.exitCode = 1
