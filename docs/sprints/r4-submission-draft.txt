@@ -1,0 +1,20 @@
+GradPath Sprint 3 / R4 submission draft
+Team: Group 12 (Ian Peterson, Devin, Nick, John)
+Repository: https://github.com/Group-12-Project/team-project-app
+Sprint 3 Project: https://github.com/orgs/Group-12-Project/projects/1/views/6
+Candidate code: https://github.com/Group-12-Project/team-project-app/commit/565a110dc618c1bfba2dc9e2f25b14f98a874bbc
+Candidate verification: https://github.com/Group-12-Project/team-project-app/actions/runs/48184850273
+
+Sprint 3 story evidence
+#63 Sign in and access your own profile: https://github.com/Group-12-Project/team-project-app/issues/63
+#64 View profile change history: https://github.com/Group-12-Project/team-project-app/issues/64
+#65 Back up and recover profiles: https://github.com/Group-12-Project/team-project-app/issues/65
+
+Report: docs/sprints/sprint-3-report.md
+Security analysis: docs/sprints/sprint-3-security-analysis.md
+Burndown: docs/sprints/sprint-3-burndown.csv
+
+Complete against the instructor’s template after acceptance.
+Accepted commit SHA: [pending]
+Published R4 release URL: [pending]
+All-member demonstration or presentation evidence: [pending]

@@ -1,9 +1,11 @@
 # GradPath
 
+The [Sprint 3 report](docs/sprints/sprint-3-report.md) links the security analysis, verification, project history, and submission draft.
+
 Sprint 3 adds session-protected profile access and profile-change history to the
 Sprint 2 PostgreSQL/Prisma backend. See the [Sprint 3 backend setup and handoff](docs/sprints/sprint-3-backend.md)
 for migrations, fictional account provisioning, runtime database grants, and verification.
-Nick's UI integration uses the [Sprint 3 session and profile API contract](docs/sprints/sprint-3-session-contract.md).
+The browser integration uses the [Sprint 3 session and profile API contract](docs/sprints/sprint-3-session-contract.md).
 
 ## Sprint 2 baseline references
 
