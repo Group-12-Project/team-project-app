@@ -23,8 +23,8 @@ both variables unset still initializes the Sprint 2 fictional profile.
 
 Set `DATABASE_URL` back to the restricted runtime login and remove provisioning
 passwords from the server environment. Start `npm run server:dev` and
-`npm run dev` in separate terminals. The API is usable on this branch and the
-browser sign-in and history screens depend on Nick's changes.
+`npm run dev` in separate terminals. The [browser verification guide](sprint-3-session-ui.md)
+describes the integrated sign-in and profile history screens.
 
 ## Runtime database permissions
 

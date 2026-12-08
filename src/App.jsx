@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import ProfilePage from './pages/ProfilePage.jsx'
 import { loadProfile } from './services/profileService.js'
 
@@ -16,11 +16,12 @@ function getRoute() {
   return window.location.hash.replace(/^#\/?/, '') || 'home'
 }
 
-function App({ repository }) {
+function App({ repository, onSignOut }) {
   const [route, setRoute] = useState(getRoute)
   const [profile, setProfile] = useState(() => repository ? null : loadProfile())
   const [loadState, setLoadState] = useState(repository ? 'loading' : 'ready')
   const [retry, setRetry] = useState(0)
+  const mainContent = useRef(null)
 
   useEffect(() => {
     if (!repository) return
@@ -42,35 +43,43 @@ function App({ repository }) {
     return () => window.removeEventListener('hashchange', handleHashChange)
   }, [])
 
+  useEffect(() => {
+    if (onSignOut && loadState === 'ready') mainContent.current?.focus()
+  }, [onSignOut, loadState])
+
+  const header = (
+    <header className="topbar">
+      <a className="brand" href="#/" aria-label="GradPath home">GradPath</a>
+      <div className="topbar-actions">
+        {profile && <div className="current-user">
+          <span className="current-user__avatar" aria-hidden="true">
+            {profile.preferredName.split(' ').map((name) => name[0]).join('').slice(0, 2)}
+          </span>
+          <span>{profile.preferredName}</span>
+        </div>}
+        {onSignOut && <button className="button button--sign-out" onClick={onSignOut}>Sign out</button>}
+      </div>
+    </header>
+  )
+
   if (loadState !== 'ready') {
-    return <main className="main-content">
-      {loadState === 'loading' ? <p role="status">Loading your profile…</p> : <>
-        <p role="alert">{loadState === 'missing' ? 'Your profile was not found. Contact the development team.' : 'We could not load your profile. Please try again.'}</p>
-        <button className="button button--primary" onClick={() => {
-          setLoadState('loading')
-          setRetry((value) => value + 1)
-        }}>Try again</button>
-      </>}
-    </main>
+    return <div className="app-shell">
+      {onSignOut && header}
+      <main className="main-content">
+        {loadState === 'loading' ? <p role="status">Loading your profile…</p> : <>
+          <p role="alert">{loadState === 'missing' ? 'Your profile was not found. Contact the development team.' : 'We could not load your profile. Please try again.'}</p>
+          <button className="button button--primary" onClick={() => {
+            setLoadState('loading')
+            setRetry((value) => value + 1)
+          }}>Try again</button>
+        </>}
+      </main>
+    </div>
   }
 
   return (
     <div className="app-shell">
-      <header className="topbar">
-        <a className="brand" href="#/" aria-label="GradPath home">
-          GradPath
-        </a>
-        <div className="current-user" aria-label="Fictional development profile">
-          <span className="current-user__avatar" aria-hidden="true">
-            {profile.preferredName
-              .split(' ')
-              .map((name) => name[0])
-              .join('')
-              .slice(0, 2)}
-          </span>
-          <span>{profile.preferredName}</span>
-        </div>
-      </header>
+      {header}
 
       <div className="app-layout">
         <aside className="sidebar">
@@ -96,7 +105,7 @@ function App({ repository }) {
           </nav>
         </aside>
 
-        <main id="main-content" className="main-content">
+        <main id="main-content" className="main-content" ref={mainContent} tabIndex={-1}>
           {route === 'home' ? (
             <section className="welcome-card" aria-labelledby="welcome-heading">
               <p className="eyebrow">Spring 2027 planning</p>
