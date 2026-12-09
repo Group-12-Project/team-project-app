@@ -10,7 +10,7 @@ Sprint 3 uses fictional, pre-provisioned student accounts. Keep the fixtures in 
 | --- | --- | --- |
 | Review coordination | John collects review results and decisions, links evidence to #66/#70/#72/#73, and records unresolved limits. | John; this documentation is underway. |
 | Database administration | The actual environment owner controls migration credentials, account removal, grants, and shared changes. Devin reviews the backend requirements with that owner. | Devin identifies the environment and owner; no owner is inferred from authorship. |
-| Backup custody | The person creating a local archive controls access to it and removes the archive and recovery database after the drill evidence is recorded. | The independent restore operator must identify themselves. |
+| Backup custody | The independent restore operator controls the archive used for the drill and confirms cleanup of the archive and recovery database after recording results. The creator keeps custody until any private handoff to that operator is recorded. | Ian agrees with operator custody and cleanup; the team still must name the operator. |
 | Application review | Each reviewer records the candidate SHA, environment, checks, and results. Ian's implementation/CI evidence and another teammate's restore demonstration remain distinct records. | Reviewers confirm their own checks in the [acceptance record](sprint-3-acceptance.md). |
 
 ## Data inventory and access
@@ -61,6 +61,8 @@ References checked December 8, 2026:
 Questions for any future real-data deployment are the approved data source/owner, applicable classification, authorized users, approved storage and backup locations, required retention/deletion schedule, and incident responsibility. This sprint records those unresolved questions and makes no legal or institutional compliance claim.
 
 ## Decisions awaiting team review
+
+Ian's feedback on PR #79, relayed by John on December 8, supports custody by the independent restore operator and confirmation of cleanup after recording the result. The operator's identity and retention remain undecided. This records Ian's feedback; it does not close the team decision items below.
 
 - [ ] Identify the actual database environment owner and verify any shared runtime grants.
 - [ ] Name the independent restore operator and backup custodian.

@@ -26,6 +26,12 @@ passwords from the server environment. Start `npm run server:dev` and
 `npm run dev` in separate terminals. The [browser verification guide](sprint-3-session-ui.md)
 describes the integrated sign-in and profile history screens.
 
+## macOS startup troubleshooting
+
+Ian reported `ECANCELED` from `tsx` during local backend startup. His follow-up reports successful startup of an esbuild-bundled backend using the application code at `2997502`, with PostgreSQL connection, both account sign-ins through Vite, separate profiles, wrong-password rejection, and session revocation on sign-out.
+
+The exact esbuild build command, output location, and Node start command have been requested for this guide. Until those are recorded, this is a reported workaround rather than a reproducible command sequence. It does not establish that `npm run server:dev` itself was fixed. Record the local environment and any error with the [acceptance results](sprint-3-acceptance.md).
+
 ## Runtime database permissions
 
 On a fresh disposable PostgreSQL database, apply migrations with a separate

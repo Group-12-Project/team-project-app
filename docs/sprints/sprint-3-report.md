@@ -58,7 +58,9 @@ xychart-beta
 
 Nick (`nwhitton-hash`) was the proposed frontend owner. John reports Nick is working and has reported a push; a Sprint 3 branch/PR for that work was not visible in the inspected shared repository at this checkpoint. Obtain the actual link and compare it with #77 before accepting the frontend and finalizing contribution credit. This observation does not establish that Nick has no work elsewhere.
 
-John also relayed Ian's macOS startup failure and workaround report. A successful local backend/sign-in check is still unconfirmed. Record these as asynchronous progress reports, not fabricated standup attendance or approval. Team-confirmed Scrum roles, actual standup records, and all-member acceptance/presentation remain open in the [acceptance record](sprint-3-acceptance.md).
+Ian's follow-up, relayed by John on December 8, reports successful AI-assisted macOS startup/sign-in on application code at `2997502` using an esbuild-bundled backend. Both fictional accounts loaded separate profiles through Vite, a wrong password was rejected, and sign-out revoked the session. This supersedes the earlier blocked-sign-in report. The default `tsx` startup path still needs the workaround documented with exact commands. Ian also reviewed PR #79 and agreed the independent restore operator should control the archive and confirm cleanup; the operator and retention decisions remain open.
+
+These are asynchronous progress and review reports. They do not record standup attendance, independent execution by John, or whole-team approval. Team-confirmed Scrum roles, actual standup records, and all-member acceptance/presentation remain open in the [acceptance record](sprint-3-acceptance.md).
 
 ## Reflection and next steps
 
