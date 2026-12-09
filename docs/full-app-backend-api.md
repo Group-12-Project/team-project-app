@@ -49,3 +49,23 @@ PostgreSQL tools configured as described in the recovery guide.
 For Mac setup, follow [the Sprint 3 backend guide](sprints/sprint-3-backend.md)
 and run `npm run server:dev` using the restricted database URL. The guide
 includes the esbuild fallback if the tsx watcher fails.
+
+## Advisor student records
+
+These routes use the same cookie and edit-context header. Advisors see only
+assignments effective now with no end date. Unassigned or ended records return
+`404 NOT_FOUND` and students receive `403 FORBIDDEN`.
+
+- `GET /api/advisor/students?q=Taylor` searches assigned ID, email, and name.
+- `POST /api/advisor/students` with
+  `{"fullName":"Taylor Example","email":"taylor@example.invalid","studentStatus":"Prospective student"}`
+  creates and assigns a pending student record. An operator provisions login
+  credentials separately.
+- `GET /api/advisor/students/:id` returns academic information, course history,
+  credits, saved plans, and change history with actor ID and role.
+- `PATCH /api/advisor/students/:id` accepts preferred name, academic interests,
+  career goal, and student status. An update and its advisor-attributed event
+  commit together. Supplying protected fields returns an error.
+
+Apply `scripts/full-app-runtime-grants.sql` after Sprint 3 grants using the
+database owner connection.

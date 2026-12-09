@@ -2,6 +2,7 @@ import { createServer } from 'node:http'
 import type { PrismaClient } from './generated/prisma/client.ts'
 import { createProfileRepository, DEMO_PROFILE, type ProfileIdentity } from './profile/repository.ts'
 import { createSessions, requireSameOrigin, sessionContextHeader } from './auth/session.ts'
+import { advisorRoutes } from './features/advisor.ts'
 import { ProfileError } from './profile/errors.ts'
 import { sendProfileError, handleProfileRequest } from './profile/http.ts'
 
@@ -21,6 +22,16 @@ export function startBackend(prisma: PrismaClient, port: number, host: string, o
       const url = new URL(request.url ?? '/', 'http://localhost')
       if (sessions && ['/api/auth/sign-in', '/api/auth/sign-out', '/api/auth/session'].includes(url.pathname)) {
         await sessions.handle(url.pathname, request, response)
+        return
+      }
+      if (sessions && url.pathname.startsWith('/api/advisor/')) {
+        const identity = await sessions.identity(request)
+        if (!identity) throw new ProfileError(401, 'AUTH_REQUIRED', 'Sign in to continue.')
+        if (request.method !== 'GET' || request.headers[sessionContextHeader.toLowerCase()] !== undefined) {
+          sessions.requireContext(request)
+        }
+        if (request.method !== 'GET') requireSameOrigin(request)
+        await advisorRoutes(prisma, identity, url, request, response)
         return
       }
       if (sessions && ['/api/account', '/api/profile', '/api/profile/history'].includes(url.pathname)) {
