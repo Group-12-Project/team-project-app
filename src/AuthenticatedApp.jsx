@@ -84,6 +84,7 @@ export default function AuthenticatedApp() {
     setScreen({
       name: 'signed-in',
       controller,
+      editContext,
       repository: {
         load: () => guarded(() => profileApi.load(signal, editContext)),
         save: (profile) => guarded(() => profileApi.save(profile, signal, editContext)),
@@ -105,14 +106,19 @@ export default function AuthenticatedApp() {
   }, [openSession, retry])
 
   async function signOut() {
-    screen.controller?.abort()
+    const { controller, editContext } = screen
+    controller?.abort()
     window.location.hash = '#/profile'
     setScreen({ name: 'signing-out' })
     try {
-      await sessionApi.signOut()
+      await sessionApi.signOut(editContext)
       setScreen({ name: 'signed-out' })
-    } catch {
-      setScreen({ name: 'sign-out-error' })
+    } catch (error) {
+      if (error.code === 'SESSION_CHANGED') {
+        setScreen({ name: 'signed-out', changed: true })
+        return
+      }
+      setScreen({ name: 'sign-out-error', editContext })
     }
   }
 

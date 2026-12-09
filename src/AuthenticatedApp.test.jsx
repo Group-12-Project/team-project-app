@@ -35,6 +35,9 @@ function simulateApi({ signedIn = false, profileResponse, historyResponse, signO
       return json({ error: { code: 'INVALID_CREDENTIALS' } }, 401)
     }
     if (path === '/api/auth/sign-out') {
+      if (account && options?.headers?.['X-GradPath-Edit-Context'] !== editContext) {
+        return json({ error: { code: 'SESSION_CHANGED' } }, 409)
+      }
       const response = signOutResponse?.()
       if (response) return response
       account = null
@@ -197,4 +200,16 @@ it('discards an old editor after another tab changes accounts without changing t
   expect(await screen.findByText('No profile changes recorded yet.')).toBeVisible()
   const save = fetch.mock.calls.find(([, options]) => options?.method === 'PATCH')
   expect(save[1].headers['X-GradPath-Edit-Context']).toBe('1'.padStart(43, 'x'))
+})
+
+it('returns a stale tab to sign-in while preserving the active session', async () => {
+  const fetch = simulateApi({ signedIn: true })
+  const user = userEvent.setup()
+  render(<AuthenticatedApp />)
+  expect(await screen.findByRole('heading', { name: 'First Student' })).toBeVisible()
+  fetch.switchAccount(secondEmail)
+  await user.click(screen.getByRole('button', { name: 'Sign out' }))
+  expect(await screen.findByText(/session changed in another tab/i)).toBeVisible()
+  const session = await fetch('/api/auth/session')
+  expect(await session.json()).toEqual({ authenticated: true })
 })

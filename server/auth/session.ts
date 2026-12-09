@@ -73,7 +73,10 @@ export function createSessions(db: PrismaClient, secure: boolean) {
     requireSameOrigin(request)
     const previous = readToken(request)
     if (path === '/api/auth/sign-out') {
-      if (previous) await db.student_sessions.deleteMany({ where: { token_hash: tokenHash(previous) } })
+      if (previous) {
+        requireContext(request)
+        await db.student_sessions.deleteMany({ where: { token_hash: tokenHash(previous) } })
+      }
       setCookie(response, '', 0)
       response.writeHead(204).end()
       return

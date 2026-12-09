@@ -79,8 +79,8 @@ export const sessionApi = {
     if (!session.authenticated) throw new ProfileApiError('Sign-in could not be confirmed.', 'UNCONFIRMED')
     return session.editContext
   },
-  async signOut() {
-    if (await request('/api/auth/sign-out', { method: 'POST' }) !== undefined) {
+  async signOut(editContext) {
+    if (await request('/api/auth/sign-out', withContext({ method: 'POST' }, editContext)) !== undefined) {
       throw new ProfileApiError('Sign-out could not be confirmed.', 'UNCONFIRMED')
     }
   },

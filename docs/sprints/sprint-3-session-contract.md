@@ -13,7 +13,9 @@ Keep it only in memory with the authenticated repository that loads the profile.
 Every profile PATCH must echo it as the same request header. A missing or
 mismatched context returns `409 SESSION_CHANGED` before profile/history writes.
 Profile/history GET requests also reject a mismatched context when supplied;
-the integrated frontend sends it on all protected reads and saves.
+the integrated frontend sends it on all protected reads and saves. Sign-out
+also requires the captured context when a session cookie is present. A stale
+sign-out returns `409 SESSION_CHANGED` and preserves the active session.
 
 Never fetch a fresh context just before saving an existing draft: that could
 attach an old account's draft to a replacement session. On `SESSION_CHANGED`,
@@ -26,7 +28,7 @@ Request/response bodies and existing field-validation shapes are unchanged.
 | --- | --- |
 | `POST /api/auth/sign-in` with JSON `{"email":"demo.student@example.invalid","password":"<provisioned password>"}` | 200 `{"authenticated":true}` and a session cookie |
 | `GET /api/auth/session` | 200 `{"authenticated":true}` with a valid session, otherwise 200 `{"authenticated":false}` |
-| `POST /api/auth/sign-out` with no body | 204 and clears the cookie. Repeating the request is safe. |
+| `POST /api/auth/sign-out` with no body | 204 and clears the cookie with a matching session context or no session cookie. |
 | `GET /api/profile`, `PATCH /api/profile` | Existing profile contract, scoped to the session |
 | `GET /api/profile/history` | 200 `{"events":[{"id":"1","changedAt":"2026-12-06T17:00:00.000Z","changedFields":["preferredName"]}]}`, newest first, up to 100 events |
 
