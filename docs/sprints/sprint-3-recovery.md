@@ -25,6 +25,25 @@ The commands use the checkout’s private local credentials and verify the clust
 
 ## Acceptance evidence
 
+### Personal terminal recheck on macOS
+
+Devin requested commands to repeat the Codex-assisted check himself. With Node 24 and PostgreSQL 17 already installed, use a fresh checkout of the fixed candidate below. The `POSTGRES_BIN` line assumes a Homebrew PostgreSQL 17 installation; otherwise set it to the actual PostgreSQL 17 bin directory.
+
+```sh
+node --version
+git clone --branch fix/sprint3-editor-session https://github.com/Group-12-Project/team-project-app.git gradpath-terminal-check
+cd gradpath-terminal-check
+git checkout bc6f21b6e62feab0bcc3f3dc519505b6aab4a3bd
+export POSTGRES_BIN="$(brew --prefix postgresql@17)/bin"
+npm ci
+npm run db:generate
+TMPDIR=/tmp node --import tsx scripts/verify-profile-recovery.ts
+```
+
+Confirm the first command reports Node 24 before proceeding. The isolated harness provisions randomized fictional accounts in its own temporary cluster, verifies restore and runtime/session boundaries (including stale-save HTTP rejection), then cleans up. It does not use the shared database. Report the tested SHA, environment, result, errors, and cleanup. This command does not open a browser; Chromium coverage on this exact fix candidate is available in [CI](https://github.com/Group-12-Project/team-project-app/actions/runs/48212340498).
+
+### Automated drill evidence
+
 Run the isolated drill with `npm run db:generate`, then `node --import tsx scripts/verify-profile-recovery.ts`. It creates its own cluster and random fictional credentials. On systems with Unix socket path limits, use a short temporary root, for example `TMPDIR=/tmp`.
 
 | Check | Evidence |
