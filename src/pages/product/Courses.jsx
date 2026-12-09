@@ -1,5 +1,10 @@
 import { useState } from 'react'
-import { FormFeedback, LoadProduct, ProductHeading, ProductSearch, roundRating, useProduct } from './shared.jsx'
+import { FormFeedback, LoadProduct, ProductHeading, ProductSearch } from './shared.jsx'
+import { useProduct } from './useProduct.js'
+
+export function roundRating(value) {
+  return value == null ? 'Unavailable' : `${value.toFixed(1)} / 5`
+}
 
 function ratingSummary(course) {
   return course.reviewCount ? `${roundRating(course.averages.rating)} · ${course.reviewCount} published` : 'Not yet rated'

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Progress, ScheduleContext } from './Planning.jsx'
-import { FormFeedback, LoadProduct, ProductHeading, ProductSearch, useProduct } from './shared.jsx'
+import { FormFeedback, LoadProduct, ProductHeading, ProductSearch } from './shared.jsx'
+import { useProduct } from './useProduct.js'
 
 export function Skills({ api }) {
   const [query, setQuery] = useState('')

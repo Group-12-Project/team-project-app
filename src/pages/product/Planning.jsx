@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { preferenceFit, progressFor, recommended, suggestedPlan } from '../../services/productPlanning.js'
-import { FormFeedback, LoadProduct, ProductHeading, useProduct } from './shared.jsx'
+import { FormFeedback, LoadProduct, ProductHeading } from './shared.jsx'
+import { useProduct } from './useProduct.js'
 
 const termLabel = (term) => `${term.name} ${term.year}`
 const total = (offerings) => offerings.reduce((sum, offering) => sum + offering.course.credits, 0)
