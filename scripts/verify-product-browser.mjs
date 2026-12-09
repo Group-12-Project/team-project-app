@@ -94,7 +94,7 @@ try {
   await button('Edit').click()
   await page.getByLabel('Goal description').fill('Practice technical communication')
   await button('Update goal').click()
-  await text('Matches your academic goal: Practice technical communication')
+  await page.getByText('Matches your academic goal: Practice technical communication', { exact: true }).first().waitFor()
   await button('Remove').click()
   await text('Goal removed.')
   await link('Career Readiness')
