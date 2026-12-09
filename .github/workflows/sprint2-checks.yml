@@ -2,12 +2,13 @@ name: Sprint 2 verification
 on:
   pull_request:
   push:
-    branches: [feature/sprint2-integration]
+    branches: [feature/sprint2-integration, feature/sprint3-recovery]
 permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    # Pin the runner to a release supported by the browser verification tool.
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:17
@@ -35,11 +36,28 @@ jobs:
       - run: npm run typecheck:server
       - run: npx prisma validate
       - run: npm run test:database
+      - name: Install Chromium for Sprint 3 browser verification
+        if: ${{ hashFiles('scripts/verify-sprint3-browser.mjs') != '' }}
+        shell: bash
+        run: |
+          browser_tools="$RUNNER_TEMP/gradpath-browser"
+          npm install --prefix "$browser_tools" --no-package-lock --no-audit playwright@1.56.1
+          "$browser_tools/node_modules/.bin/playwright" install --with-deps chromium
+          echo "SPRINT3_PLAYWRIGHT_MODULE=$browser_tools/node_modules/playwright/index.mjs" >> "$GITHUB_ENV"
+      - name: Verify Sprint 3 recovery and restricted runtime access
+        if: ${{ hashFiles('scripts/verify-profile-recovery.ts') != '' }}
+        shell: bash
+        run: |
+          postgres_initdb=$(find /usr/lib/postgresql -path '*/bin/initdb' -type f | sort -V | tail -n 1)
+          test -n "$postgres_initdb"
+          export POSTGRES_BIN="$(dirname "$postgres_initdb")"
+          "$POSTGRES_BIN/postgres" --version
+          node --import tsx scripts/verify-profile-recovery.ts
       - run: npm run build
       - name: Reject tracked local credentials and database artifacts
         shell: bash
         run: |
-          if git ls-files | grep -E '(^|/)\.env($|\.)|\.(pem|key|sqlite|sqlite3|db)$|(^|/)\.local-postgres/' | grep -vE '(^|/)\.env\.example$'; then
+          if git ls-files | grep -E '(^|/)\.env($|\.)|\.(pem|key|sqlite|sqlite3|db|dump)$|(^|/)\.local-postgres/' | grep -vE '(^|/)\.env\.example$'; then
             echo 'Unexpected private configuration or local database artifact is tracked.'
             exit 1
           fi

@@ -207,6 +207,9 @@ case-sensitive, as described above.
 
 ## Sprint 2 integrated frontend and isolated verification (November 15)
 
+For the current authenticated backend, follow the [Sprint 3 setup](sprints/sprint-3-backend.md).
+The original Sprint 2 frontend and demo flag below describe that release.
+
 Ian selected Devin's existing PostgreSQL backend for this integration. Copy the
 placeholder-only `.env.example` privately and set `ENABLE_DEMO_PROFILE_API=true`
 for local fictional data. Start `npm run server:dev` and `npm run dev` in separate

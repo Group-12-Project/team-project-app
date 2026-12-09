@@ -1,5 +1,7 @@
 # Profile API implementation and handoff — November 12, 2026
 
+Sprint 3 session and authorization behavior is documented in the [current API contract](sprints/sprint-3-session-contract.md).
+
 Implements #48/#49 for the Sprint 2 agreement in
 [John's #43 contract](https://github.com/Group-12-Project/team-project-app/blob/docs/sprint2-profile-contract-43/docs/profile-api-contract.md).
 John and Devin confirmed **Prisma Postgres**, endpoint ownership, and the demo

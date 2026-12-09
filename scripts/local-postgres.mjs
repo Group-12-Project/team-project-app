@@ -10,20 +10,21 @@ const data = path.join(root, 'data')
 const passwordFile = path.join(root, 'password')
 const port = Number(process.env.LOCAL_POSTGRES_PORT || 55438)
 if (!Number.isInteger(port) || port < 1024 || port > 65535) throw Error('Use a local port between 1024 and 65535.')
+const executableSuffix = process.platform === 'win32' ? '.exe' : ''
 const candidates = [process.env.POSTGRES_BIN, '/opt/homebrew/opt/postgresql@17/bin', '/usr/local/opt/postgresql@17/bin'].filter(Boolean)
-let bin = candidates.find((directory) => existsSync(path.join(directory, 'initdb')))
+let bin = candidates.find((directory) => existsSync(path.join(directory, `initdb${executableSuffix}`)))
 if (!bin) {
   try { bin = execFileSync('pg_config', ['--bindir'], { encoding: 'utf8' }).trim() }
   catch { throw Error('Install PostgreSQL 17 and set POSTGRES_BIN to its bin directory; see docs/database-setup.md.') }
 }
-const run = (name, args) => execFileSync(path.join(bin, name), args, { stdio: 'pipe' })
+const run = (name, args, options = {}) => execFileSync(path.join(bin, `${name}${executableSuffix}`), args, { stdio: 'pipe', ...options })
 const start = () => {
   if (!existsSync(data)) throw Error('Run npm run db:local:init first.')
   if (existsSync(path.join(data, 'postmaster.pid'))) {
     run('pg_ctl', ['-D', data, 'status'])
     return
   }
-  run('pg_ctl', ['-D', data, '-l', path.join(root, 'server.log'), '-o', `-p ${port} -h 127.0.0.1 -k "${root}"`, '-w', 'start'])
+  run('pg_ctl', ['-D', data, '-l', path.join(root, 'server.log'), '-o', `-p ${port} -h 127.0.0.1 -k "${root}"`, '-w', 'start'], { stdio: 'ignore' })
 }
 try {
   const action = process.argv[2]
@@ -41,7 +42,7 @@ try {
       await client.query('CREATE DATABASE gradpath_local_test')
     } finally { await client.end() }
     const base = `postgresql://gradpath_local:${password}@127.0.0.1:${port}/`
-    writeFileSync('.env', `DATABASE_URL="${base}gradpath_local"\nDIRECT_URL="${base}gradpath_local"\nTEST_DATABASE_URL="${base}gradpath_local_test"\nENABLE_DEMO_PROFILE_API=true\nHOST=127.0.0.1\nPORT=3001\n`, { mode: 0o600 })
+    writeFileSync('.env', `DATABASE_URL="${base}gradpath_local"\nDIRECT_URL="${base}gradpath_local"\nTEST_DATABASE_URL="${base}gradpath_local_test"\nHOST=127.0.0.1\nPORT=3001\n`, { mode: 0o600 })
     console.log('Local PostgreSQL ready. Random credentials are saved only in ignored local files.')
   } else if (action === 'start') {
     start()

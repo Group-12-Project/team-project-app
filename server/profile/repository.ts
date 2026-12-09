@@ -1,8 +1,9 @@
 import { Prisma, type PrismaClient } from '../generated/prisma/client.ts'
 import { ProfileError, profileFailure } from './errors.ts'
+import { demoAccounts } from '../auth/accounts.ts'
 import { validateProfilePatch } from './validation.ts'
 
-export const DEMO_PROFILE = { userId: 900001n, publicId: 'sample-current-student-001' } as const
+export const DEMO_PROFILE = demoAccounts[0]
 export interface ProfileIdentity { userId: bigint; publicId: string }
 
 const select = {
@@ -89,12 +90,25 @@ export function createProfileRepository(db: PrismaClient, identity: ProfileIdent
             SELECT user_id FROM student_profiles WHERE user_id = ${identity.userId} FOR UPDATE
           `
           if (!locked.length) throw new ProfileError(404, 'PROFILE_NOT_FOUND', 'The selected profile was not found.')
+          const current = await tx.student_profiles.findUniqueOrThrow({
+            where: { user_id: identity.userId }, select,
+          })
+          const currentInterests = current.profile_interests.map(({ interest_name }) => interest_name)
+          const changedFields = [
+            ...(patch.preferredName !== undefined && patch.preferredName !== current.preferred_name ? ['preferredName'] : []),
+            ...(patch.careerGoal !== undefined && patch.careerGoal !== current.career_goal ? ['careerGoal'] : []),
+            ...(patch.academicInterests !== undefined &&
+              (patch.academicInterests.length !== currentInterests.length ||
+                patch.academicInterests.some((interest, index) => interest !== currentInterests[index]))
+              ? ['academicInterests'] : []),
+          ]
+          if (!changedFields.length) return toResponse(current, identity.publicId)
           const row = await tx.student_profiles.update({
             where: { user_id: identity.userId },
             data: {
               ...(patch.preferredName !== undefined && { preferred_name: patch.preferredName }),
               ...(patch.careerGoal !== undefined && { career_goal: patch.careerGoal }),
-              ...(patch.academicInterests !== undefined && {
+              ...(patch.academicInterests !== undefined && changedFields.includes('academicInterests') && {
                 profile_interests: {
                   deleteMany: {},
                   create: patch.academicInterests.map((interest_name, display_order) => ({ interest_name, display_order })),
@@ -102,6 +116,10 @@ export function createProfileRepository(db: PrismaClient, identity: ProfileIdent
               }),
             },
             select,
+          })
+          await tx.profile_change_events.create({
+            data: { profile_user_id: identity.userId, actor_user_id: identity.userId, changed_fields: changedFields },
+            select: { id: true },
           })
           return toResponse(row, identity.publicId)
         })

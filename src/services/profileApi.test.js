@@ -6,10 +6,11 @@ afterEach(() => vi.unstubAllGlobals())
 it('uses PATCH with editable fields only and returns confirmed data', async () => {
   const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => sampleProfile })
   vi.stubGlobal('fetch', fetch)
-  expect(await profileApi.save(sampleProfile)).toEqual(sampleProfile)
+  expect(await profileApi.save(sampleProfile, undefined, 'c'.repeat(43))).toEqual(sampleProfile)
   const [url, options] = fetch.mock.calls[0]
   expect(url).toBe('/api/profile')
   expect(options.method).toBe('PATCH')
+  expect(options.headers['X-GradPath-Edit-Context']).toBe('c'.repeat(43))
   expect(Object.keys(JSON.parse(options.body)).sort()).toEqual(['academicInterests', 'careerGoal', 'preferredName'])
 })
 it('preserves API field errors for the form', async () => {
