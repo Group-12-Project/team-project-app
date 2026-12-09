@@ -43,6 +43,8 @@ The 12 issues currently labeled `sprint-3-proposed` were created November 24 and
 
 Only #72 is assigned to John among his four coordination issues. #65 and #71 are assigned to Ian at this checkpoint. Suggested responsibilities in other issues remain proposals until the team confirms them.
 
+At 7:42 p.m. EST on December 8 (`2026-12-09T00:42:52Z`), John's assigned #72 moved from Todo to In Progress in the existing Project Status field. The work is the documentation/review preparation in [draft PR #79](https://github.com/Group-12-Project/team-project-app/pull/79). This is a present-time transition; no earlier activity or completion was backdated.
+
 - [ ] Confirm selected scope, sprint dates, sizes/estimates, owners, reviewers, and dependencies.
 - [ ] Confirm the team's actual Scrum roles and update the README accurately.
 - [ ] Record real asynchronous updates or meetings with their actual dates, participants, progress, next work, and blockers. Do not label relayed messages as a meeting that did not occur.

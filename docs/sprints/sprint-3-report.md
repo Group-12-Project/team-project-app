@@ -21,7 +21,7 @@ Reviewed integration candidate [2997502](https://github.com/Group-12-Project/tea
 
 ## Sprint backlog and ownership
 
-The [Status Board](https://github.com/orgs/Group-12-Project/projects/1/views/6) recorded 12 Todo, 0 In Progress, and 0 Done on December 8. The implementation status column below reflects commits and tests. The board still uses the `sprint-3-proposed` label.
+An earlier December 8 [Status Board](https://github.com/orgs/Group-12-Project/projects/1/views/6) snapshot recorded 12 Todo, 0 In Progress, and 0 Done. At 7:42 p.m. EST that day, John's assigned #72 moved to In Progress for the documentation and review preparation in [draft PR #79](https://github.com/Group-12-Project/team-project-app/pull/79). The implementation status column below reflects commits and tests. The issue grouping still uses the `sprint-3-proposed` label. The open-issue chart remains separate from Project lane status.
 
 | Issues | Priority and coordination from the team’s proposed work split | Evidence or remaining work |
 | --- | --- | --- |
