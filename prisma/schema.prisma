@@ -22,6 +22,7 @@ model admin_audit_events {
 }
 
 model career_opportunities {
+  resource_url       String?                                  @db.VarChar(2048)
   opportunity_id     BigInt                                  @id @default(autoincrement())
   category           career_opportunities_category
   title              String                                  @db.VarChar(200)
@@ -94,6 +95,11 @@ model course_prerequisites {
 }
 
 model course_reviews {
+  workload_rating   Int?
+  difficulty_rating Int?
+  reading_rating    Int?
+  testing_rating    Int?
+  group_work_rating Int?
   review_id         BigInt                           @id @default(autoincrement())
   course_id         BigInt
   student_user_id   BigInt
@@ -273,6 +279,8 @@ model semester_plans {
 }
 
 model skills {
+  description          String?                @db.Text
+  category             String?                @db.VarChar(120)
   skill_id             BigInt                 @id @default(autoincrement())
   skill_name           String                 @unique(map: "skill_name") @db.VarChar(120)
   career_opportunities career_opportunities[]
@@ -301,6 +309,8 @@ model profile_change_events {
 }
 
 model student_profiles {
+  academic_goal              String?                                   @db.VarChar(300)
+  specialization_goal        String?                                   @db.VarChar(300)
   profile_change_events      profile_change_events[]
   user_id                    BigInt                                    @id
   preferred_name             String?                                   @db.VarChar(100)

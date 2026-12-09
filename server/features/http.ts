@@ -14,7 +14,7 @@ export function method(request: IncomingMessage, response: ServerResponse, ...al
 }
 
 export function role(identity: AccountIdentity, allowed: AccountIdentity['role']) {
-  if (identity.role !== allowed) throw new ProfileError(403, 'FORBIDDEN', `A ${allowed} account is required.`)
+  if (identity.role !== allowed) throw new ProfileError(403, 'FORBIDDEN', `${allowed === 'advisor' ? 'An advisor' : 'A student'} account is required.`)
 }
 
 export function id(value: unknown): bigint {

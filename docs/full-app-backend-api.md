@@ -69,3 +69,72 @@ assignments effective now with no end date. Unassigned or ended records return
 
 Apply `scripts/full-app-runtime-grants.sql` after Sprint 3 grants using the
 database owner connection.
+
+## Course discovery and reviews
+
+- `GET /api/courses?q=accessibility`, `GET /api/courses/:id`, and
+  `GET /api/courses/compare?ids=1,2` return official catalog fields separately
+  from community averages. Comparison accepts two to five distinct published
+  courses. Each characteristic reports its own count. Missing averages are null.
+- `GET /api/courses/:id/reviews` returns published reviews. Alumni indicators
+  reflect recorded student status. Responses omit author account identifiers.
+- `GET /api/courses/:id/my-review` returns the signed-in student's review or
+  null. `PUT` creates or replaces their own review. A completed course in the
+  student's GradPath course history is required. This is application eligibility,
+  with no external verification claim. Ratings use integers from 1 to 5, from
+  lowest to highest intensity for all five characteristics.
+
+```json
+{"rating":5,"workload":4,"difficulty":3,"reading":2,"testing":1,"groupWork":4,"text":"Useful practice with accessibility testing.","publish":true}
+```
+
+The explicit publish flag includes the review in public aggregates. Missing
+or false saves a private draft. Previously rejected records remain blocked
+from self-publication. Older ratings without characteristic values contribute
+to overall averages only.
+
+## Profiles, planning and guidance
+
+| Route | Method and payload |
+| --- | --- |
+| `/api/student/profile` | GET or PATCH with the existing editable fields. Academic fields can be null. History includes stored status and credit values. |
+| `/api/advisor/profile` | GET or PATCH with `{"fullName":"Taylor Advisor"}`. |
+| `/api/planner` | GET for program requirements by state, progress credits, in-progress course records, and saved plans. |
+| `/api/planner/offerings?termId=1` | GET for published sections and their available meeting times. |
+| `/api/planner/plans/:termId` | PUT with `{"name":"Fall schedule","offeringIds":["3","4"]}` to replace the term plan. DELETE removes the signed-in student's plan for that term. |
+| `/api/preferences` | GET or PUT with `{"preferredStart":"18:00","preferredEnd":"21:00","windows":[{"weekday":2,"start":"18:30","end":"20:30","type":"preferred_class"}]}`. PUT replaces preferences. Window types are `preferred_class`, `work`, and `unavailable`. |
+| `/api/goals` | GET or PATCH with `{"academicGoal":"Study accessibility","specializationGoal":"Accessible software","careerGoal":null}`. Null clears a goal. |
+| `/api/recommendations` | GET for eligible courses and reasons based on goals, interests, completed/in-progress courses, prerequisites, and remaining program requirements. |
+| `/api/skills?q=interface&category=software%20engineering` | GET for searchable skills and published resources. GET `/api/skills/:id` retrieves one skill. |
+
+Term offering IDs and advisor student IDs are decimal strings. Writes use
+the session cookie and edit-context header. A stale context or duplicate
+selection returns 409, forbidden role or review eligibility returns 403,
+and field validation returns 422 with `error.fields`. All course and planning
+data is GradPath planning information. Current schedule entries come from
+recorded in-progress courses, with term context when available.
+
+## Mac verification
+
+1. From the checkout, use the local owner environment to run
+   `npm run db:generate` and `npm run db:migrate`. Apply
+   `scripts/sprint3-runtime-grants.sql` and `scripts/full-app-runtime-grants.sql`
+   using the local schema owner. Keep migration and runtime settings distinct.
+2. With the owner environment, run `GRADPATH_FULL_APP_FIXTURES=true npm run db:seed`
+   for fictional catalog data. To provision `demo.advisor@example.invalid`,
+   also supply a private `GRADPATH_FULL_APP_ADVISOR_PASSWORD` (12–256 characters).
+   The fixture advisor is assigned the two demo students where assignments
+   do not already exist.
+3. Start the server with the restricted connection on port 33078 and check
+   `curl -fsS http://127.0.0.1:33078/health/db`.
+4. Run the disposable full HTTP and backup/restore check:
+
+   ```sh
+   TMPDIR=/tmp POSTGRES_BIN=/private/tmp/gradpath-recovery-tools/combined-bin \
+     node --import tsx scripts/verify-profile-recovery.ts
+   ```
+
+   On another Mac, set `POSTGRES_BIN` to its PostgreSQL 17 bin directory.
+   The recovery suite applies both grants files to its test database.
+   Set `SPRINT3_PLAYWRIGHT_MODULE` to a Playwright installation's `index.mjs`
+   to include the Chromium session and stale-tab checks.

@@ -158,7 +158,8 @@ try {
     stdio: 'pipe',
   })
   const runtimePassword = randomBytes(24).toString('hex')
-  const grants = await readFile(path.join(repo, 'scripts/sprint3-runtime-grants.sql'), 'utf8')
+  const grants = (await Promise.all(['sprint3-runtime-grants.sql', 'full-app-runtime-grants.sql']
+    .map((file) => readFile(path.join(repo, 'scripts', file), 'utf8')))).join('\n')
   execFileSync(env.POSTGRES_BIN ? path.join(env.POSTGRES_BIN, 'psql') : 'psql', [
     '--host=127.0.0.1', `--port=${address.port}`, '--username=gradpath_local', '--dbname=gradpath_local_test',
     '--no-password', '--no-psqlrc', '--set=ON_ERROR_STOP=1',
@@ -181,6 +182,15 @@ try {
   })
   assert.equal(verification.status, 0)
   console.log('Independent run of the Sprint 3 session, history, rollback, and restricted-role suite passed.')
+
+  stage = 'verify full-app endpoints under the restricted runtime role'
+  const fullApp = spawnSync(process.execPath, ['--import', 'tsx', path.join(repo, 'scripts/verify-full-app.ts')], {
+    cwd: repo, env: {
+      ...env, DATABASE_URL: config.DATABASE_URL, TEST_DATABASE_URL: verificationUrl.toString(),
+      SPRINT3_TEST_RUNTIME_URL: runtimeUrl.toString(),
+    }, stdio: 'inherit',
+  })
+  assert.equal(fullApp.status, 0)
 
   if (env.SPRINT3_PLAYWRIGHT_MODULE) {
     stage = 'verify the browser session and profile flows'

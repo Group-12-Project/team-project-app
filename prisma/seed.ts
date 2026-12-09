@@ -1,6 +1,7 @@
 import { demoAccounts } from '../server/auth/accounts.ts'
 import { hashPassword } from '../server/auth/password.ts'
 import { prisma } from '../server/db.ts'
+import { seedFullApp } from './seedFullApp.ts'
 import { seedDevelopmentProfile } from './seedProfile.ts'
 
 try {
@@ -16,6 +17,13 @@ try {
     }
   } else {
     await seedDevelopmentProfile(prisma)
+  }
+  if (process.env.GRADPATH_FULL_APP_FIXTURES === 'true') {
+    const advisorPassword = process.env.GRADPATH_FULL_APP_ADVISOR_PASSWORD
+    if (advisorPassword !== undefined && (advisorPassword.length < 12 || advisorPassword.length > 256)) {
+      throw new Error('The fictional advisor password must contain 12–256 characters.')
+    }
+    await seedFullApp(prisma, advisorPassword ? await hashPassword(advisorPassword) : undefined)
   }
   console.log('Fictional development profile and academic data seeded; saved edits preserved.')
 } catch {

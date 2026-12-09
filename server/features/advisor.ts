@@ -1,9 +1,10 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { AccountIdentity } from '../auth/session.ts'
 import { studentPublicId } from '../auth/accounts.ts'
-import { Prisma, type PrismaClient } from '../generated/prisma/client.ts'
+import type { Prisma, PrismaClient } from '../generated/prisma/client.ts'
 import { ProfileError } from '../profile/errors.ts'
 import { validateProfilePatch } from '../profile/validation.ts'
+import { planningData } from './planner.ts'
 import { body, id, invalid, method, missing, role, send, text } from './http.ts'
 
 const studentFields = {
@@ -21,6 +22,18 @@ export async function advisorRoutes(
   db: PrismaClient, identity: AccountIdentity, url: URL, request: IncomingMessage, response: ServerResponse,
 ) {
   role(identity, 'advisor')
+  if (url.pathname === '/api/advisor/profile') {
+    method(request, response, 'GET', 'PATCH')
+    const where = { id: identity.userId, role: 'advisor' as const, account_status: 'active' as const }
+    const select = { id: true, full_name: true, university_email: true }
+    const row = request.method === 'GET'
+      ? await db.users.findUnique({ where, select })
+      : await db.users.update({ where, select, data: {
+        full_name: text((await body(request, 'fullName')).fullName, 'fullName', 2, 150),
+      } })
+    if (!row) missing('Advisor profile not found.')
+    return send(response, { id: row.id.toString(), fullName: row.full_name, email: row.university_email, role: 'advisor' })
+  }
   const base = '/api/advisor/students'
   if (url.pathname === base) {
     method(request, response, 'GET', 'POST')
@@ -46,26 +59,25 @@ export async function advisorRoutes(
     const email = text(input.email, 'email', 3, 255).toLowerCase()
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) invalid('email', 'Enter a valid email address.')
     const status = input.studentStatus === undefined ? 'Prospective student' : studentStatus(input.studentStatus)
-    try {
-      const student = await db.$transaction(async (tx) => {
-        const user = await tx.users.create({
-          data: { full_name: fullName, university_email: email, role: 'student', account_status: 'pending' },
-          select: { id: true },
-        })
-        const profile = await tx.student_profiles.create({
-          data: { user_id: user.id, preferred_name: fullName, student_status: status }, select: studentFields,
-        })
-        await tx.advisor_assignments.create({ data: { advisor_user_id: identity.userId, student_user_id: user.id } })
-        await recordChange(tx, user.id, identity.userId, ['studentRecordCreated'])
-        return profile
+    const student = await db.$transaction(async (tx) => {
+      const [user] = await tx.$queryRaw<{ id: bigint }[]>`
+        INSERT INTO users (full_name, university_email, role, account_status, updated_at)
+        VALUES (${fullName}, ${email}, 'student', 'pending', CURRENT_TIMESTAMP)
+        ON CONFLICT (university_email) DO NOTHING
+        RETURNING id
+      `
+      if (!user) throw new ProfileError(409, 'CONFLICT', 'A student record already uses this email.')
+      const profile = await tx.student_profiles.create({
+        data: { user_id: user.id, preferred_name: fullName, student_status: status }, select: studentFields,
       })
-      return send(response, studentSummary(student), 201)
-    } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        throw new ProfileError(409, 'CONFLICT', 'A student record already uses this email.')
-      }
-      throw error
-    }
+      await tx.advisor_assignments.create({ data: {
+        advisor_user_id: identity.userId, student_user_id: user.id,
+        assigned_at: new Date(Math.floor(Date.now() / 1000) * 1000),
+      } })
+      await recordChange(tx, user.id, identity.userId, ['studentRecordCreated'])
+      return profile
+    })
+    return send(response, studentSummary(student), 201)
   }
 
   const match = /^\/api\/advisor\/students\/([^/]+)$/.exec(url.pathname)
@@ -84,9 +96,6 @@ export async function advisorRoutes(
         course_history: { select: { course_code_snapshot: true, course_title_snapshot: true,
           completion_status: true, earned_credits: true, courses: { select: { course_code: true, title: true } },
           terms: { select: { term_name: true } } } },
-        semester_plans: { select: { plan_id: true, plan_name: true, terms: { select: { term_name: true } },
-          planned_courses: { select: { course_offerings: { select: { section: true,
-            courses: { select: { course_code: true, title: true, credits: true } } } } } } } },
         profile_change_events: { orderBy: { id: 'desc' }, take: 100,
           select: { id: true, actor_user_id: true, changed_at: true, changed_fields: true, actor: { select: { role: true } } } },
       },
@@ -111,12 +120,7 @@ export async function advisorRoutes(
         title: row.course_title_snapshot ?? row.courses?.title ?? null,
         status: row.completion_status, credits: row.earned_credits.toNumber(), term: row.terms?.term_name ?? null,
       })),
-      plans: profile.semester_plans.map((plan) => ({
-        id: plan.plan_id.toString(), name: plan.plan_name, term: plan.terms.term_name,
-        courses: plan.planned_courses.map(({ course_offerings: item }) => ({
-          code: item.courses.course_code, title: item.courses.title, section: item.section, credits: item.courses.credits.toNumber(),
-        })),
-      })),
+      planning: await planningData(db, target),
       history: profile.profile_change_events.map((event) => ({
         id: event.id.toString(), actorId: event.actor_user_id.toString(), actorRole: event.actor.role,
         changedAt: event.changed_at, changedFields: event.changed_fields,
@@ -135,7 +139,7 @@ export async function advisorRoutes(
       SELECT p.user_id FROM student_profiles p JOIN advisor_assignments a
         ON a.student_user_id = p.user_id
       WHERE p.user_id = ${target} AND a.advisor_user_id = ${identity.userId}
-        AND a.ended_at IS NULL AND a.assigned_at <= CURRENT_TIMESTAMP
+        AND a.ended_at IS NULL AND a.assigned_at <= (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')
       FOR UPDATE OF p
     `
     if (!locked.length) missing('Assigned student not found.')
