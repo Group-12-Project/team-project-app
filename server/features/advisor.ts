@@ -14,8 +14,10 @@ const studentFields = {
   users: { select: { full_name: true, university_email: true, account_status: true } },
 } satisfies Prisma.student_profilesSelect
 
-function active(advisorId: bigint) {
-  return { advisor_user_id: advisorId, ended_at: null, assigned_at: { lte: new Date() } }
+export function activeAssignment(advisorId: bigint) {
+  const now = new Date()
+  return { advisor_user_id: advisorId, assigned_at: { lte: now },
+    OR: [{ ended_at: null }, { ended_at: { gt: now } }] }
 }
 
 export async function advisorRoutes(
@@ -42,7 +44,7 @@ export async function advisorRoutes(
       const studentId = /^(student-)?[1-9][0-9]{0,17}$/.test(q) ? BigInt(q.replace('student-', '')) : undefined
       const rows = await db.student_profiles.findMany({
         where: {
-          advisor_assignments: { some: active(identity.userId) },
+          advisor_assignments: { some: activeAssignment(identity.userId) }, users: { role: 'student' },
           ...(q && { OR: [
             { preferred_name: { contains: q, mode: 'insensitive' } },
             { users: { full_name: { contains: q, mode: 'insensitive' } } },
@@ -55,36 +57,14 @@ export async function advisorRoutes(
       return send(response, { students: rows.map(studentSummary) })
     }
     const input = await body(request, 'fullName', 'email', 'studentStatus')
-    const fullName = text(input.fullName, 'fullName', 2, 100)
-    const email = text(input.email, 'email', 3, 255).toLowerCase()
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) invalid('email', 'Enter a valid email address.')
-    const status = input.studentStatus === undefined ? 'Prospective student' : studentStatus(input.studentStatus)
-    const student = await db.$transaction(async (tx) => {
-      const [user] = await tx.$queryRaw<{ id: bigint }[]>`
-        INSERT INTO users (full_name, university_email, role, account_status, updated_at)
-        VALUES (${fullName}, ${email}, 'student', 'pending', CURRENT_TIMESTAMP)
-        ON CONFLICT (university_email) DO NOTHING
-        RETURNING id
-      `
-      if (!user) throw new ProfileError(409, 'CONFLICT', 'A student record already uses this email.')
-      const profile = await tx.student_profiles.create({
-        data: { user_id: user.id, preferred_name: fullName, student_status: status }, select: studentFields,
-      })
-      await tx.advisor_assignments.create({ data: {
-        advisor_user_id: identity.userId, student_user_id: user.id,
-        assigned_at: new Date(Math.floor(Date.now() / 1000) * 1000),
-      } })
-      await recordChange(tx, user.id, identity.userId, ['studentRecordCreated'])
-      return profile
-    })
-    return send(response, studentSummary(student), 201)
+    return send(response, await createAssignedStudent(db, identity.userId, input), 201)
   }
 
   const match = /^\/api\/advisor\/students\/([^/]+)$/.exec(url.pathname)
   if (!match) missing()
   method(request, response, 'GET', 'PATCH')
   const target = id(match[1])
-  const where = { user_id: target, advisor_assignments: { some: active(identity.userId) } }
+  const where = { user_id: target, users: { role: 'student' as const }, advisor_assignments: { some: activeAssignment(identity.userId) } }
   if (request.method === 'GET') {
     const profile = await db.student_profiles.findFirst({
       where, select: {
@@ -129,17 +109,52 @@ export async function advisorRoutes(
   }
 
   const input = await body(request, 'preferredName', 'careerGoal', 'academicInterests', 'studentStatus')
+  return send(response, await updateAssignedStudent(db, identity.userId, target, input))
+}
+
+export async function createAssignedStudent(db: PrismaClient, advisorId: bigint, input: Record<string, unknown>) {
+  const fullName = text(input.fullName, 'fullName', 2, 100)
+  const email = text(input.email, 'email', 3, 255).toLowerCase()
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) invalid('email', 'Enter a valid email address.')
+  const status = input.studentStatus === undefined ? 'Prospective student' : studentStatus(input.studentStatus)
+  const student = await db.$transaction(async (tx) => {
+    const [user] = await tx.$queryRaw<{ id: bigint }[]>`
+      INSERT INTO users (full_name, university_email, role, account_status, updated_at)
+      VALUES (${fullName}, ${email}, 'student', 'pending', CURRENT_TIMESTAMP)
+      ON CONFLICT (university_email) DO NOTHING
+      RETURNING id
+    `
+    if (!user) throw new ProfileError(409, 'CONFLICT', 'A student record already uses this email.')
+    const profile = await tx.student_profiles.create({
+      data: { user_id: user.id, preferred_name: fullName, student_status: status }, select: studentFields,
+    })
+    await tx.advisor_assignments.create({ data: {
+      advisor_user_id: advisorId, student_user_id: user.id,
+      assigned_at: new Date(Math.floor(Date.now() / 1000) * 1000),
+    } })
+    await recordChange(tx, user.id, advisorId, ['studentRecordCreated'])
+    return profile
+  })
+  return studentSummary(student)
+}
+
+export async function updateAssignedStudent(
+  db: PrismaClient, advisorId: bigint, target: bigint, input: Record<string, unknown>,
+) {
+  const where = { user_id: target, users: { role: 'student' as const },
+    advisor_assignments: { some: activeAssignment(advisorId) } }
   const { studentStatus: status, ...editable } = input
   if (!Object.keys(input).length) invalid('profile', 'Send at least one editable field.')
   const patch = Object.keys(editable).length ? validateProfilePatch(editable) : {}
   const nextStatus = status === undefined ? undefined : studentStatus(status)
-  const result = await db.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     // Serialize advisor edits with student self-service updates.
     const locked = await tx.$queryRaw<{ user_id: bigint }[]>`
       SELECT p.user_id FROM student_profiles p JOIN advisor_assignments a
         ON a.student_user_id = p.user_id
-      WHERE p.user_id = ${target} AND a.advisor_user_id = ${identity.userId}
-        AND a.ended_at IS NULL AND a.assigned_at <= (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')
+      WHERE p.user_id = ${target} AND a.advisor_user_id = ${advisorId}
+        AND a.assigned_at <= (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')
+        AND (a.ended_at IS NULL OR a.ended_at > (CURRENT_TIMESTAMP AT TIME ZONE 'UTC'))
       FOR UPDATE OF p
     `
     if (!locked.length) missing('Assigned student not found.')
@@ -156,18 +171,17 @@ export async function advisorRoutes(
         JSON.stringify(prior.profile_interests.map((row) => row.interest_name))) fields.push('academicInterests')
     if (fields.length) {
       await tx.student_profiles.update({
-        where: { user_id: target, advisor_assignments: { some: active(identity.userId) } },
+        where,
         data: {
           preferred_name: patch.preferredName, career_goal: patch.careerGoal, student_status: nextStatus,
           ...(fields.includes('academicInterests') && { profile_interests: { deleteMany: {},
             create: patch.academicInterests?.map((interest_name, display_order) => ({ interest_name, display_order })) } }),
         }, select: { user_id: true },
       })
-      await recordChange(tx, target, identity.userId, fields)
+      await recordChange(tx, target, advisorId, fields)
     }
     return { id: target.toString(), changedFields: fields }
   })
-  return send(response, result)
 }
 
 function studentSummary(row: Prisma.student_profilesGetPayload<{ select: typeof studentFields }>) {

@@ -33,6 +33,10 @@ try {
     full_name: 'Fictional Advisor', university_email: `advisor-${suffix}@example.invalid`,
     role: 'advisor', account_status: 'active', password_hash: hash,
   } })
+  const moderator = await owner.users.create({ data: {
+    full_name: 'Fictional Moderator', university_email: `moderator-${suffix}@example.invalid`,
+    role: 'admin', account_status: 'active', password_hash: hash,
+  } })
   for (const item of demoAccounts) await owner.advisor_assignments.create({ data: {
     advisor_user_id: advisor.id, student_user_id: item.userId, assigned_at: new Date(0),
     ...(item === demoAccounts[1] && { ended_at: new Date() }),
@@ -57,6 +61,15 @@ try {
   const first = await signIn(demoAccounts[0].email)
   const second = await signIn(demoAccounts[1].email)
   const advisorSession = await signIn(advisor.university_email)
+  const moderatorSession = await signIn(moderator.university_email)
+  async function approveReview(reviewId: string) {
+    const queue = (await request('/api/product/moderation', moderatorSession)).result.reviews
+    const item = queue.find((entry: { id: string }) => entry.id === reviewId)
+    assert(item)
+    await request(`/api/product/moderation/${reviewId}`, moderatorSession, 'PATCH', {
+      status: 'approved', version: item.version,
+    }, 204)
+  }
   const advisorPath = '/api/advisor/students'
   await request(advisorPath, undefined, 'GET', undefined, 401)
   await request(advisorPath, first, 'GET', undefined, 403)
@@ -79,6 +92,9 @@ try {
   assert.equal(inspected.history[0].actorId, advisor.id.toString())
   assert.equal(inspected.history[0].actorRole, 'advisor')
   assert.deepEqual(inspected.planning.plans, [])
+  const productStudent = (await request(`/api/product/advising/${created.id}`, advisorSession)).result
+  assert.equal(productStudent.preferredName, 'Advised Student')
+  assert(productStudent.events.some((event: { fields: string[] }) => event.fields.includes('academicInterests')))
   await request('/api/advisor/profile', advisorSession, 'PATCH', { fullName: 'Revised Advisor' })
   assert.equal((await request('/api/advisor/profile', advisorSession)).result.fullName, 'Revised Advisor')
   await owner.users.update({ where: { id: BigInt(created.id) }, data: { account_status: 'active', password_hash: hash } })
@@ -97,23 +113,32 @@ try {
   assert.equal((await request(course, first)).result.community.average, null)
   await request(course + '/my-review', prospective, 'PUT', ratings, 403)
   await request(course + '/my-review', first, 'PUT', { ...ratings, rating: 6 }, 422)
-  await request(course + '/my-review', first, 'PUT', ratings)
+  const draft = (await request(course + '/my-review', first, 'PUT', ratings)).result.review
+  assert(!(await request('/api/product/moderation', moderatorSession)).result.reviews.some((item: { id: string }) => item.id === draft.id))
   assert.equal((await request(course, second)).result.community.count, 0)
-  await request(course + '/my-review', first, 'PUT', { ...ratings, publish: true })
+  const submitted = (await request(course + '/my-review', first, 'PUT', { ...ratings, publish: true })).result.review
+  assert.equal((await request(course, second)).result.community.count, 0)
+  await request('/api/product/moderation', first, 'GET', undefined, 403)
+  await approveReview(submitted.id)
   const published = await request(course + '/my-review', await signIn(demoAccounts[0].email))
   assert.equal(published.result.review.status, 'approved')
+  assert.equal((await request(`/api/product/reviews/${seed.completed.course_id}`, first)).result.review.id, submitted.id)
   const aggregate = (await request(course, second)).result.community
   assert.equal(aggregate.count, 1)
   assert.equal(aggregate.average, 5)
+  const productCourse = (await request(`/api/product/courses/${seed.completed.course_id}`, second)).result
+  assert.equal(productCourse.averages.rating, aggregate.average)
+  assert.equal(productCourse.reviewCount, aggregate.count)
   assert.deepEqual(Object.values(aggregate.ratings).map((item) => (item as { average: number }).average), [4, 3, 2, 1, 4])
   assert.equal((await request(course + '/reviews', second)).result.reviews.length, 1)
   assert.equal((await request(course + '/my-review', second)).result.review, null)
   await request(course + '/my-review', second, 'PUT', { ...ratings, authorId: demoAccounts[0].userId.toString() }, 400)
 
   await owner.student_profiles.update({ where: { user_id: demoAccounts[1].userId }, data: { student_status: 'Alumni' } })
-  await request(course + '/my-review', second, 'PUT', {
+  const secondReview = (await request(course + '/my-review', second, 'PUT', {
     ...ratings, rating: 3, workload: 2, difficulty: 5, reading: 4, testing: 3, groupWork: 2, publish: true,
-  })
+  })).result.review
+  await approveReview(secondReview.id)
   const both = (await request(course, first)).result.community
   assert.equal(both.count, 2)
   assert.equal(both.average, 4)
@@ -157,6 +182,9 @@ try {
   await request('/api/goals', first, 'PATCH', { academicGoal: 'Study accessibility', specializationGoal: 'Accessible software' })
   const goals = (await request('/api/goals', await signIn(demoAccounts[0].email))).result
   assert.equal(goals.academicGoal, 'Study accessibility')
+  const productPlan = (await request('/api/product/planning', first)).result
+  assert(productPlan.goals.some((goal: { description: string }) => goal.description === goals.academicGoal))
+  assert.equal(productPlan.preferences.start, '18:00')
   const recommendations = (await request('/api/recommendations', first)).result.recommendations
   assert(recommendations.some((item: { id: string; reasons: string[] }) =>
     item.id === seed.next.course_id.toString() && item.reasons.includes('Matches your academic goal.')))

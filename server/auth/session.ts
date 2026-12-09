@@ -22,12 +22,12 @@ export function requireSameOrigin(request: IncomingMessage) {
   }
 }
 
-const supportedRoles = ['student', 'advisor'] as const
+const supportedRoles = ['student', 'advisor', 'admin'] as const
 
 export interface AccountIdentity {
   userId: bigint
   publicId: string
-  role: 'student' | 'advisor'
+  role: 'student' | 'advisor' | 'admin'
   studentStatus: string | null
 }
 
@@ -66,7 +66,7 @@ export function createSessions(db: PrismaClient, secure: boolean) {
         role: true, student_profiles: { select: { student_status: true } },
       } } },
     })
-    if (!session || session.users.role === 'admin') return undefined
+    if (!session) return undefined
     return {
       userId: session.user_id,
       publicId: studentPublicId(session.user_id),
@@ -82,9 +82,12 @@ export function createSessions(db: PrismaClient, secure: boolean) {
       throw new ProfileError(405, 'INVALID_REQUEST', `Use ${method} for this resource.`)
     }
     if (method === 'GET') {
-      const authenticated = Boolean(await identity(request))
-      if (authenticated) response.setHeader(sessionContextHeader, editContext(readToken(request)!))
-      response.writeHead(200).end(JSON.stringify({ authenticated }))
+      const account = await identity(request)
+      if (account) {
+        response.setHeader(sessionContextHeader, editContext(readToken(request)!))
+        response.setHeader('X-GradPath-Role', account.role)
+      }
+      response.writeHead(200).end(JSON.stringify({ authenticated: Boolean(account) }))
       return
     }
     requireSameOrigin(request)
@@ -109,7 +112,7 @@ export function createSessions(db: PrismaClient, secure: boolean) {
     const email = body.email.trim().toLowerCase()
     const user = await db.users.findUnique({
       where: { university_email: email, role: { in: [...supportedRoles] }, account_status: 'active' },
-      select: { id: true, password_hash: true },
+      select: { id: true, role: true, password_hash: true },
     })
     if (!await verifyPassword(body.password, user?.password_hash ?? null) || !user) {
       throw new ProfileError(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect.')
@@ -133,6 +136,7 @@ export function createSessions(db: PrismaClient, secure: boolean) {
     })
     setCookie(response, token, lifetimeSeconds)
     response.setHeader(sessionContextHeader, editContext(token))
+    response.setHeader('X-GradPath-Role', user.role)
     response.writeHead(200).end(JSON.stringify({ authenticated: true }))
   }
 

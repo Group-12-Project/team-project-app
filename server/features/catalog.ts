@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { AccountIdentity } from '../auth/session.ts'
 import type { Prisma, PrismaClient } from '../generated/prisma/client.ts'
-import { ProfileError } from '../profile/errors.ts'
+import { writeReview } from '../product/courses.ts'
 import { body, id, invalid, method, missing, role, send, text } from './http.ts'
 
 const dimensions = {
@@ -109,7 +109,7 @@ export async function catalogRoutes(
   }
   role(identity, 'student')
   method(request, response, 'GET', 'PUT')
-  const lookup = { course_id: courseId, student_user_id: identity.userId }
+  const lookup = { course_id: courseId, student_user_id: identity.userId, product_slot: 1 }
   if (request.method === 'GET') {
     const row = await db.course_reviews.findFirst({ where: lookup, orderBy: { review_id: 'desc' }, select: reviewSelect })
     return send(response, { review: row ? review(row) : null })
@@ -122,22 +122,6 @@ export async function catalogRoutes(
     reading_rating: score(input.reading, 'reading'), testing_rating: score(input.testing, 'testing'),
     group_work_rating: score(input.groupWork, 'groupWork'),
   }
-  const result = await db.$transaction(async (tx) => {
-    const locked = await tx.$queryRaw<{ user_id: bigint }[]>`SELECT user_id FROM student_profiles WHERE user_id = ${identity.userId} FOR UPDATE`
-    const eligible = locked.length && await tx.course_history.findFirst({
-      where: { student_user_id: identity.userId, completion_status: 'completed', OR: [
-        { course_id: courseId }, ...(course.course_code ? [{ course_id: null, course_code_snapshot: { equals: course.course_code, mode: 'insensitive' as const } }] : []),
-      ] }, select: { history_id: true },
-    })
-    if (!eligible) throw new ProfileError(403, 'FORBIDDEN', 'A completed course is required to review it.')
-    const previous = await tx.course_reviews.findFirst({ where: lookup, orderBy: { review_id: 'desc' }, select: reviewSelect })
-    if (previous?.moderation_status === 'rejected') {
-      throw new ProfileError(403, 'FORBIDDEN', 'A rejected review requires moderator review.')
-    }
-    const moderation_status = input.publish === true ? 'approved' : 'pending'
-    return previous
-      ? tx.course_reviews.update({ where: { review_id: previous.review_id, student_user_id: identity.userId }, data: { ...data, moderation_status }, select: reviewSelect })
-      : tx.course_reviews.create({ data: { ...data, ...lookup, moderation_status }, select: reviewSelect })
-  })
+  const result = await writeReview(db, identity, courseId, data, input.publish === true)
   return send(response, { review: review(result) })
 }

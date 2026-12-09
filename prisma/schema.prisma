@@ -95,6 +95,9 @@ model course_prerequisites {
 }
 
 model course_reviews {
+  product_slot       Int?
+  revision           Int                              @default(0)
+  submitted_for_review Boolean                         @default(true)
   workload_rating   Int?
   difficulty_rating Int?
   reading_rating    Int?
@@ -112,6 +115,7 @@ model course_reviews {
   student_profiles  student_profiles                 @relation(fields: [student_user_id], references: [user_id], onUpdate: NoAction, map: "fk_course_reviews_student")
   review_flags      review_flags[]
 
+  @@unique([student_user_id, course_id, product_slot], map: "uq_product_review")
   @@index([course_id], map: "ix_course_reviews_course")
   @@index([student_user_id], map: "ix_course_reviews_student")
 }
@@ -279,6 +283,8 @@ model semester_plans {
 }
 
 model skills {
+  next_step            String?                @db.Text
+  resource_url         String?                @db.VarChar(500)
   description          String?                @db.Text
   category             String?                @db.VarChar(120)
   skill_id             BigInt                 @id @default(autoincrement())
@@ -309,6 +315,7 @@ model profile_change_events {
 }
 
 model student_profiles {
+  profile_goals               profile_goals[]
   academic_goal              String?                                   @db.VarChar(300)
   specialization_goal        String?                                   @db.VarChar(300)
   profile_change_events      profile_change_events[]
@@ -505,4 +512,16 @@ enum weekly_time_preferences_preference_type {
   preferred_class
   work
   unavailable
+}
+
+
+model profile_goals {
+  goal_id         BigInt           @id @default(autoincrement())
+  student_user_id BigInt
+  kind            String           @db.VarChar(20)
+  description     String           @db.VarChar(300)
+  is_primary      Boolean          @default(false)
+  student         student_profiles @relation(fields: [student_user_id], references: [user_id], onDelete: Cascade)
+
+  @@index([student_user_id])
 }

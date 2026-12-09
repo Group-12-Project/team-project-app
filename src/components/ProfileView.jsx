@@ -3,11 +3,12 @@ function EmptyState({ children }) {
 }
 
 function ProfileView({ profile, onEdit }) {
-  const creditsRemaining = Math.max(profile.creditsRequired - profile.creditsCompleted, 0)
-  const progress = Math.min(
+  const hasRequirements = profile.creditsRequired > 0
+  const creditsRemaining = hasRequirements ? Math.max(profile.creditsRequired - profile.creditsCompleted, 0) : null
+  const progress = hasRequirements ? Math.min(
     Math.round((profile.creditsCompleted / profile.creditsRequired) * 100),
     100,
-  )
+  ) : null
 
   return (
     <div className="profile-page">
@@ -39,7 +40,7 @@ function ProfileView({ profile, onEdit }) {
         </div>
       </section>
 
-      <section className="card card--accent" aria-labelledby="degree-progress-heading">
+      {hasRequirements && <section className="card card--accent" aria-labelledby="degree-progress-heading">
         <div className="card-heading-row">
           <div>
             <p className="card-kicker">Degree progress</p>
@@ -60,13 +61,13 @@ function ProfileView({ profile, onEdit }) {
           <span className="progress-fill" style={{ width: `${progress}%` }} />
         </div>
         <p className="progress-caption">{creditsRemaining} credits remaining</p>
-      </section>
+      </section>}
 
       <div className="profile-grid">
         <section className="card" aria-labelledby="academic-information-heading">
           <div className="card-heading-row">
             <h2 id="academic-information-heading">Academic information</h2>
-            <span className="read-only-badge">Official · read only</span>
+            <span className="read-only-badge">GradPath record · read only</span>
           </div>
           <dl className="definition-grid">
             <div>
@@ -91,7 +92,7 @@ function ProfileView({ profile, onEdit }) {
             </div>
             <div>
               <dt>Credits remaining</dt>
-              <dd>{creditsRemaining}</dd>
+              <dd>{creditsRemaining ?? 'Program requirements unavailable'}</dd>
             </div>
           </dl>
         </section>
@@ -121,8 +122,9 @@ function ProfileView({ profile, onEdit }) {
         <section className="card card--wide" aria-labelledby="course-history-heading">
           <div className="card-heading-row">
             <h2 id="course-history-heading">Course history</h2>
-            <span className="read-only-badge">Official · read only</span>
+            <span className="read-only-badge">GradPath record · read only</span>
           </div>
+          <p>Source: courses recorded in GradPath. Confirm official records with your institution.</p>
           {profile.courseHistory.length ? (
             <ul className="course-list" aria-label="Completed course history">
               {profile.courseHistory.map((course) => (

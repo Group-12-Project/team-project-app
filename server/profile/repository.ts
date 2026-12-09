@@ -30,22 +30,19 @@ const select = {
 type Row = Prisma.student_profilesGetPayload<{ select: typeof select }>
 
 function toResponse(row: Row, publicId: string) {
-  const completed = row.recorded_completed_credits?.toNumber() ?? row.course_history
-    .filter((course) => ['completed', 'transferred'].includes(course.completion_status))
-    .reduce((total, course) => total + course.earned_credits.toNumber(), 0)
-  const required = (row.recorded_required_credits ?? row.programs?.required_credits)?.toNumber()
-  if (!row.preferred_name || !row.student_status || !row.programs?.program_name ||
-      !row.expected_graduation || !row.gpa || !Number.isInteger(completed) || completed < 0 ||
-      required === undefined || !Number.isInteger(required) || required <= 0) {
-    throw new ProfileError(500, 'INTERNAL_ERROR', 'The stored profile is incomplete. Please contact the development team.')
-  }
   const profile = roleAwareResponse(row, publicId)
   return {
-    ...profile, careerGoal: row.career_goal ?? '', creditsRequired: required,
-    courseHistory: profile.courseHistory.map(({ status: _status, credits: _credits, ...entry }) => {
-      if (!entry.code || !entry.title) throw new ProfileError(500, 'INTERNAL_ERROR', 'The stored course history is incomplete.')
-      return entry
-    }),
+    ...profile,
+    preferredName: profile.preferredName ?? 'Student',
+    studentStatus: profile.studentStatus ?? 'Status unavailable',
+    graduateProgram: profile.graduateProgram ?? 'No program selected',
+    careerGoal: profile.careerGoal ?? '',
+    expectedGraduation: profile.expectedGraduation ?? '',
+    gpa: profile.gpa ?? '',
+    creditsRequired: profile.creditsRequired && profile.creditsRequired > 0 ? profile.creditsRequired : null,
+    courseHistory: profile.courseHistory.map(({ status: _status, credits: _credits, ...entry }) => ({
+      ...entry, code: entry.code ?? 'Code unavailable', title: entry.title ?? 'Course record',
+    })),
   }
 }
 

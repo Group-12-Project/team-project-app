@@ -1,5 +1,7 @@
 # GradPath
 
+[Product demo setup and walkthrough](docs/product-demo.md)
+
 The [Sprint 3 report](docs/sprints/sprint-3-report.md) links the security analysis, verification, project history, and submission draft.
 
 Sprint 3 adds session-protected profile access and profile-change history to the

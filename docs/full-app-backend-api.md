@@ -53,7 +53,7 @@ includes the esbuild fallback if the tsx watcher fails.
 ## Advisor student records
 
 These routes use the same cookie and edit-context header. Advisors see only
-assignments effective now with no end date. Unassigned or ended records return
+assignments effective now whose end date is absent or in the future. Unassigned or ended records return
 `404 NOT_FOUND` and students receive `403 FORBIDDEN`.
 
 - `GET /api/advisor/students?q=Taylor` searches assigned ID, email, and name.
@@ -88,10 +88,11 @@ database owner connection.
 {"rating":5,"workload":4,"difficulty":3,"reading":2,"testing":1,"groupWork":4,"text":"Useful practice with accessibility testing.","publish":true}
 ```
 
-The explicit publish flag includes the review in public aggregates. Missing
-or false saves a private draft. Previously rejected records remain blocked
-from self-publication. Older ratings without characteristic values contribute
-to overall averages only.
+The existing `publish: true` flag submits the review to the moderator queue.
+Missing or false saves a private draft. Only an admin can approve publication.
+Updates create a new revision and require approval again. Older ratings
+without characteristic values contribute to overall averages only.
+Both API paths read and write the same review rows.
 
 ## Profiles, planning and guidance
 
@@ -138,3 +139,11 @@ recorded in-progress courses, with term context when available.
    The recovery suite applies both grants files to its test database.
    Set `SPRINT3_PLAYWRIGHT_MODULE` to a Playwright installation's `index.mjs`
    to include the Chromium session and stale-tab checks.
+
+The connected UI uses `/api/product/*` response shapes described in the
+[product demo guide](product-demo.md). Both interfaces use the same role and
+session checks, advisor assignments and writes, review store, saved plans
+and preferences, and skills catalog. Primary academic and specialization
+goals saved through `/api/goals` also appear in the product goal list. The
+product UI can add additional goals and both recommendation paths consider
+them. The existing career-goal field remains part of the student profile.

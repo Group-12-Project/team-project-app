@@ -5,10 +5,18 @@ import { getNextCourses, normalizeCourseCode } from '../../src/services/pathwayS
 import { body, id, invalid, method, missing, role, send, text } from './http.ts'
 import { lockProfile } from './planner.ts'
 
-const goalColumns = { academicGoal: 'academic_goal', specializationGoal: 'specialization_goal', careerGoal: 'career_goal' } as const
-const goalSelect = { academic_goal: true, specialization_goal: true, career_goal: true } as const
-const serializeGoals = (row: { academic_goal: string | null; specialization_goal: string | null; career_goal: string | null }) =>
-  ({ academicGoal: row.academic_goal, specializationGoal: row.specialization_goal, careerGoal: row.career_goal })
+const goalKinds = { academicGoal: 'academic', specializationGoal: 'specialization' } as const
+const goalSelect = { career_goal: true,
+  profile_goals: { select: { kind: true, description: true, is_primary: true } },
+} as const
+
+function serializeGoals(row: { career_goal: string | null; profile_goals: {
+  kind: string; description: string; is_primary: boolean
+}[] }) {
+  const primary = new Map(row.profile_goals.filter((goal) => goal.is_primary).map((goal) => [goal.kind, goal.description]))
+  return { academicGoal: primary.get('academic') ?? null, specializationGoal: primary.get('specialization') ?? null,
+    careerGoal: row.career_goal }
+}
 
 export async function goalsRoutes(
   db: PrismaClient, identity: AccountIdentity, request: IncomingMessage, response: ServerResponse,
@@ -19,31 +27,39 @@ export async function goalsRoutes(
   const selectGoals = async (tx: Prisma.TransactionClient) => {
     const row = await tx.student_profiles.findUnique({ where: { user_id: userId }, select: goalSelect })
     if (!row) missing('Student profile not found.')
-    return row
+    return serializeGoals(row)
   }
-  if (request.method === 'GET') return send(response, serializeGoals(await selectGoals(db)))
-  const input = await body(request, ...Object.keys(goalColumns))
+  if (request.method === 'GET') return send(response, await selectGoals(db))
+  const input = await body(request, ...Object.keys(goalKinds), 'careerGoal')
   if (!Object.keys(input).length) invalid('goals', 'Send at least one goal.')
   const goals = await db.$transaction(async (tx) => {
     await lockProfile(tx, userId)
     const current = await selectGoals(tx)
-    const data: Partial<typeof current> = {}
     const changedFields: string[] = []
-    for (const [key, column] of Object.entries(goalColumns)) {
+    for (const key of Object.keys(current) as (keyof typeof current)[]) {
       if (!Object.hasOwn(input, key)) continue
-      const nextValue = input[key] === null ? null : text(input[key], key, 3, 300)
-      if (current[column] !== nextValue) {
-        data[column] = nextValue
-        changedFields.push(key)
+      const value = input[key] === null ? null : text(input[key], key, 3, 300)
+      if (current[key] === value) continue
+      changedFields.push(key)
+      if (key === 'careerGoal') {
+        await tx.student_profiles.update({ where: { user_id: userId },
+          data: { career_goal: value }, select: { user_id: true } })
+        continue
+      }
+      const where = { student_user_id: userId, kind: goalKinds[key], is_primary: true }
+      if (value === null) {
+        await tx.profile_goals.deleteMany({ where })
+      } else {
+        const updated = await tx.profile_goals.updateMany({ where, data: { description: value } })
+        if (!updated.count) await tx.profile_goals.create({ data: { ...where, description: value }, select: { goal_id: true } })
       }
     }
-    if (!changedFields.length) return current
-    const updated = await tx.student_profiles.update({ where: { user_id: userId }, data, select: goalSelect })
-    await tx.profile_change_events.create({ data: { profile_user_id: userId, actor_user_id: userId, changed_fields: changedFields },
-      select: { id: true } })
-    return updated
+    if (changedFields.length) await tx.profile_change_events.create({ data: {
+      profile_user_id: userId, actor_user_id: userId, changed_fields: changedFields,
+    }, select: { id: true } })
+    return selectGoals(tx)
   })
-  return send(response, serializeGoals(goals))
+  return send(response, goals)
 }
 
 function tokens(value: string) {
@@ -77,7 +93,10 @@ export async function recommendations(db: PrismaClient, identity: AccountIdentit
     const doneIds = new Set(done.map((item) => item.course_id))
     const existingIds = new Set(profile.course_history.map((item) => item.course_id))
     const existingCodes = new Set(profile.course_history.map((item) => normalizeCourseCode(item.courses?.course_code ?? item.course_code_snapshot)).filter(Boolean))
-    const goals = Object.entries(serializeGoals(profile))
+    const goals = [
+      ...Object.entries(serializeGoals(profile)),
+      ...profile.profile_goals.filter((goal) => !goal.is_primary).map((goal) => [`${goal.kind}Goal`, goal.description] as const),
+    ]
     const interestTokens = profile.profile_interests.map(({ interest_name }) => [interest_name, tokens(interest_name)] as const)
     const candidates = courses.filter((course) => !existingIds.has(course.course_id) &&
       !existingCodes.has(normalizeCourseCode(course.course_code))).flatMap((course) => {
@@ -85,7 +104,8 @@ export async function recommendations(db: PrismaClient, identity: AccountIdentit
         ...course.course_skills.map(({ skills }) => skills.skill_name)].filter(Boolean).join(' '))
       const matches = (words: Set<string>) => [...words].some((word) => topics.has(word))
       const interestMatches = interestTokens.filter(([, words]) => matches(words)).map(([interest]) => interest)
-      const goalMatches = goals.filter(([, value]) => value && matches(tokens(value))).map(([key]) => key)
+      const goalMatches = [...new Set(goals.filter(([, value]) => value && matches(tokens(value)))
+        .map(([key]) => key as keyof ReturnType<typeof serializeGoals>))]
       const requirement = course.program_courses[0]?.requirement_type
       const reasons = [
         ...(requirement ? [requirement === 'required' ? 'Fulfills a remaining required course.' : 'Matches an elective in your program.'] : []),
@@ -131,14 +151,18 @@ export async function skillsRoutes(db: PrismaClient, url: URL, request: Incoming
       ...(q && { OR: [{ skill_name: { contains: q, mode: 'insensitive' } }, { description: { contains: q, mode: 'insensitive' } }] }),
     },
     orderBy: { skill_name: 'asc' }, take: 50,
-    select: { skill_id: true, skill_name: true, category: true, description: true, career_opportunities: {
+    select: { skill_id: true, skill_name: true, category: true, description: true, next_step: true, resource_url: true, career_opportunities: {
       where: { publication_status: 'published' }, take: 12, orderBy: { opportunity_id: 'asc' },
       select: { title: true, summary: true, next_action: true, resource_url: true },
     } },
   })
   const skills = rows.map((row) => ({ id: row.skill_id.toString(), name: row.skill_name, category: row.category, description: row.description,
-    resources: row.career_opportunities.map((item) => ({ title: item.title, summary: item.summary,
-      nextAction: item.next_action, url: item.resource_url && /^https?:\/\//i.test(item.resource_url) ? item.resource_url : null })),
+    resources: [
+      ...(row.next_step || row.resource_url ? [{ title: row.skill_name, summary: null, nextAction: row.next_step,
+        url: row.resource_url && /^https:\/\//i.test(row.resource_url) ? row.resource_url : null }] : []),
+      ...row.career_opportunities.map((item) => ({ title: item.title, summary: item.summary,
+        nextAction: item.next_action, url: item.resource_url && /^https?:\/\//i.test(item.resource_url) ? item.resource_url : null })),
+    ],
   }))
   if (match) {
     if (!skills.length) missing('Skill not found.')

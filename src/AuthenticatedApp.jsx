@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import App from './App.jsx'
-import { profileApi, sessionApi } from './services/profileApi.js'
+import { productRequest, profileApi, sessionApi } from './services/profileApi.js'
 
 function SessionScreen({ children }) {
   return (
@@ -25,8 +25,8 @@ function SignIn({ onSignIn, expired, changed }) {
     const fields = new FormData(event.currentTarget)
     setState('submitting')
     try {
-      const editContext = await sessionApi.signIn(fields.get('email').trim(), fields.get('password'))
-      onSignIn(editContext)
+      const session = await sessionApi.signIn(fields.get('email').trim(), fields.get('password'))
+      onSignIn(session)
     } catch (error) {
       passwordInput.current.value = ''
       setState(error.code === 'INVALID_CREDENTIALS' ? 'invalid' : 'error')
@@ -63,7 +63,7 @@ export default function AuthenticatedApp() {
   const [screen, setScreen] = useState({ name: 'checking' })
   const [retry, setRetry] = useState(0)
 
-  const openSession = useCallback((editContext) => {
+  const openSession = useCallback(({ editContext, role = 'student' }) => {
     const controller = new AbortController()
     const { signal } = controller
     const guarded = async (send) => {
@@ -83,21 +83,23 @@ export default function AuthenticatedApp() {
     }
     setScreen({
       name: 'signed-in',
+      role,
       controller,
       editContext,
       repository: {
         load: () => guarded(() => profileApi.load(signal, editContext)),
         save: (profile) => guarded(() => profileApi.save(profile, signal, editContext)),
         history: () => guarded(() => profileApi.history(signal, editContext)),
+        product: (path, method = 'GET', body) => guarded(() => productRequest(path, method, body, signal, editContext)),
       },
     })
   }, [])
 
   useEffect(() => {
     const controller = new AbortController()
-    sessionApi.check(controller.signal).then(({ authenticated, editContext }) => {
+    sessionApi.check(controller.signal).then((session) => {
       if (controller.signal.aborted) return
-      if (authenticated) openSession(editContext)
+      if (session.authenticated) openSession(session)
       else setScreen({ name: 'signed-out' })
     }).catch(() => {
       if (!controller.signal.aborted) setScreen({ name: 'check-error' })
@@ -122,7 +124,7 @@ export default function AuthenticatedApp() {
     }
   }
 
-  if (screen.name === 'signed-in') return <App repository={screen.repository} onSignOut={signOut} />
+  if (screen.name === 'signed-in') return <App repository={screen.repository} role={screen.role} onSignOut={signOut} />
   if (screen.name === 'signed-out') return <SignIn onSignIn={openSession} expired={screen.expired} changed={screen.changed} />
 
   return (

@@ -7,6 +7,7 @@ import { plannerRoutes, preferencesRoutes } from './features/planner.ts'
 import { goalsRoutes, recommendations, skillsRoutes } from './features/guidance.ts'
 import { method, role, send } from './features/http.ts'
 import { advisorRoutes } from './features/advisor.ts'
+import { handleProduct } from './product/http.ts'
 import { ProfileError } from './profile/errors.ts'
 import { sendProfileError, handleProfileRequest } from './profile/http.ts'
 
@@ -26,6 +27,14 @@ export function startBackend(prisma: PrismaClient, port: number, host: string, o
       const url = new URL(request.url ?? '/', 'http://localhost')
       if (sessions && ['/api/auth/sign-in', '/api/auth/sign-out', '/api/auth/session'].includes(url.pathname)) {
         await sessions.handle(url.pathname, request, response)
+        return
+      }
+      if (sessions && url.pathname.startsWith('/api/product/')) {
+        const identity = await sessions.identity(request)
+        if (!identity) throw new ProfileError(401, 'AUTH_REQUIRED', 'Sign in to continue.')
+        sessions.requireContext(request)
+        if (request.method !== 'GET') requireSameOrigin(request)
+        await handleProduct(prisma, identity, url, request, response)
         return
       }
       const feature = /^\/api\/(advisor|courses|planner|preferences|goals|recommendations|skills|student\/profile)(?:\/|$)/.exec(url.pathname)?.[1]

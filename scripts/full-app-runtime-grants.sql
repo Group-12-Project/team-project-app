@@ -14,9 +14,11 @@ GRANT INSERT ON profile_preferences, course_reviews TO gradpath_runtime;
 GRANT UPDATE (preferred_start_time, preferred_end_time, schedule_notes, work_status)
     ON profile_preferences TO gradpath_runtime;
 GRANT UPDATE (rating, review_text, moderation_status, updated_at, workload_rating,
-    difficulty_rating, reading_rating, testing_rating, group_work_rating)
+    difficulty_rating, reading_rating, testing_rating, group_work_rating, revision, submitted_for_review)
     ON course_reviews TO gradpath_runtime;
-GRANT UPDATE (academic_goal, specialization_goal) ON student_profiles TO gradpath_runtime;
+GRANT SELECT, INSERT, UPDATE, DELETE ON profile_goals TO gradpath_runtime;
+GRANT USAGE ON SEQUENCE profile_goals_goal_id_seq TO gradpath_runtime;
+REVOKE UPDATE (academic_goal, specialization_goal) ON student_profiles FROM gradpath_runtime;
 GRANT USAGE ON SEQUENCE semester_plans_plan_id_seq, weekly_time_preferences_time_preference_id_seq,
     course_reviews_review_id_seq TO gradpath_runtime;
 GRANT USAGE ON SEQUENCE users_id_seq TO gradpath_runtime;

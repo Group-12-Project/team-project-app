@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseEnv } from 'node:util'
+import { seedProductDemo } from '../prisma/seedProduct.ts'
 import { seedDevelopmentProfile } from '../prisma/seedProfile.ts'
 import { startBackend } from '../server/app.ts'
 import { demoAccounts } from '../server/auth/accounts.ts'
@@ -26,6 +27,7 @@ const recoveredEdit = { preferredName: 'Recovery drill edit', academicInterests:
 const passwords = demoAccounts.map(() => randomBytes(24).toString('base64url'))
 let source: ReturnType<typeof createPrismaClient> | undefined
 let recovered: ReturnType<typeof createPrismaClient> | undefined
+let productRuntime: ReturnType<typeof createPrismaClient> | undefined
 const servers: ReturnType<typeof startBackend>[] = []
 let stage = 'reserve a loopback port'
 let initialized = false
@@ -210,6 +212,32 @@ try {
       })
     })
     assert(passed)
+
+    stage = 'verify the connected product features under the restricted database role'
+    const productPassword = randomBytes(24).toString('base64url')
+    const owner = createPrismaClient(verificationUrl.toString())
+    try {
+      await seedDevelopmentProfile(owner, demoAccounts[0], await hashPassword(passwords[0]))
+      await seedProductDemo(owner, productPassword)
+    } finally {
+      await owner.$disconnect()
+    }
+    productRuntime = createPrismaClient(runtimeUrl.toString())
+    const productApi = await api(productRuntime)
+    const productPassed = await new Promise((resolve) => {
+      execFile(process.execPath, [path.join(repo, 'scripts/verify-product-browser.mjs')], {
+        cwd: repo, env: {
+          ...env, PROFILE_API_TARGET: productApi.origin,
+          PRODUCT_BROWSER_STUDENT_PASSWORD: passwords[0],
+          PRODUCT_BROWSER_DEMO_PASSWORD: productPassword,
+        },
+      }, (error, stdout, stderr) => {
+        process.stdout.write(stdout)
+        process.stderr.write(stderr)
+        resolve(!error)
+      })
+    })
+    assert(productPassed)
   }
 } catch {
   console.error(`Recovery drill failed while attempting to ${stage}.`)
@@ -220,7 +248,7 @@ try {
     server.close()
     return closed
   }))
-  await Promise.all([source?.$disconnect(), recovered?.$disconnect()])
+  await Promise.all([source?.$disconnect(), recovered?.$disconnect(), productRuntime?.$disconnect()])
   if (initialized) {
     const stopped = spawnSync(process.execPath, [localScript, 'stop'], { cwd: scratch, env, stdio: 'pipe' })
     if (stopped.status !== 0) throw Error('Could not stop the disposable PostgreSQL cluster for cleanup.')
