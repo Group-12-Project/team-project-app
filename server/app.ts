@@ -23,7 +23,7 @@ export function startBackend(prisma: PrismaClient, port: number, host: string, o
         await sessions.handle(url.pathname, request, response)
         return
       }
-      if (sessions && (url.pathname === '/api/profile' || url.pathname === '/api/profile/history')) {
+      if (sessions && (['/api/account', '/api/profile', '/api/profile/history'].includes(url.pathname))) {
         const identity = await sessions.identity(request)
         if (!identity) throw new ProfileError(401, 'AUTH_REQUIRED', 'Sign in to continue.')
         // A cookie can change in another tab while this editor still holds an old draft.
@@ -31,6 +31,15 @@ export function startBackend(prisma: PrismaClient, port: number, host: string, o
         if (request.method === 'PATCH' || request.headers[sessionContextHeader.toLowerCase()] !== undefined) {
           sessions.requireContext(request)
         }
+        if (url.pathname === '/api/account') {
+          if (request.method !== 'GET') {
+            response.setHeader('Allow', 'GET')
+            throw new ProfileError(405, 'INVALID_REQUEST', 'Use GET for this resource.')
+          }
+          response.writeHead(200).end(JSON.stringify({ role: identity.role, studentStatus: identity.studentStatus }))
+          return
+        }
+        if (identity.role !== 'student') throw new ProfileError(403, 'FORBIDDEN', 'A student account is required.')
         if (url.pathname === '/api/profile') {
           if (request.method === 'PATCH') requireSameOrigin(request)
           await handleProfileRequest(request, response, createProfileRepository(prisma, identity))
