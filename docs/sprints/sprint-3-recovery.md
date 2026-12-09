@@ -4,6 +4,8 @@ Issues [#65](https://github.com/Group-12-Project/team-project-app/issues/65) and
 
 ## Operator procedure
 
+Use macOS or Linux with PostgreSQL 17 client/server tools and Node 24, matching the team's current quickstart and CI runtime. CI verified Ubuntu; record the actual environment for any teammate run. Native Windows is not supported by this recovery workflow's Unix permission checks. This limitation concerns recovery tooling, not browser access to the application. Follow the full backend guide for the restricted runtime role; the abbreviated local setup alone does not verify least-privilege access.
+
 Use fictional data in a local cluster initialized with `npm run db:local:init`. Follow the [backend setup](sprint-3-backend.md) to migrate the source and provision fictional accounts. Start the cluster before running the commands. If you set `POSTGRES_BIN` or `LOCAL_POSTGRES_PORT` for initialization, use those same settings here. Use PostgreSQL client binaries that match the local server.
 
 1. Save an edit through the profile API or the integrated UI. Record which fictional account you edited, the expected interests or name, and the history event.
@@ -31,7 +33,7 @@ Run the isolated drill with `npm run db:generate`, then `node --import tsx scrip
 | Recovery guardrails | The drill checks owner-only file permissions, rejects archive overwrite, missing/corrupt archives, and existing or non-recovery database names. It checks that restored sessions are empty and the old session is rejected. |
 | Backend security | The drill reruns the session, history, rollback, cross-site rejection, and role-grant suite using a separate disposable database and a restricted login. |
 | Local regression, December 8, 2026 | All 93 existing tests, lint, server typecheck, and build passed. The local sandbox denied the loopback listener before the database drill could start. Check the pull request’s Actions runs for execution on the branch. |
-| Team and browser verification | Pending an independent teammate restore review and integration with Nick’s UI. Check sign-in, sign-out, session expiry, account switching, history after save, keyboard focus, narrow layouts, and the original profile flows on that integrated candidate. |
+| Team and browser verification | Chromium passed on [integration candidate 2997502](https://github.com/Group-12-Project/team-project-app/actions/runs/48186665727). Another teammate's restore demonstration and comparison of Nick's work with the integrated UI remain pending. Record the operator, candidate SHA, environment, restored edits/interests/history, second-account isolation, old-session rejection, errors, and cleanup in the [acceptance record](sprint-3-acceptance.md). |
 
 This procedure addresses Availability, Storage, and Technology in McCumber’s Cube. Private archive custody and cleanup add Policies and Practices safeguards. Session omission also supports Confidentiality. The drill measures recovery of saved data from a snapshot. Backup scheduling, encryption at rest beyond workstation controls, off-host disaster recovery, and production retention are outside this fictional-data workflow.
 

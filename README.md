@@ -7,6 +7,21 @@ Sprint 2 PostgreSQL/Prisma backend. See the [Sprint 3 backend setup and handoff]
 for migrations, fictional account provisioning, runtime database grants, and verification.
 The browser integration uses the [Sprint 3 session and profile API contract](docs/sprints/sprint-3-session-contract.md).
 
+Review the [security analysis](docs/sprints/sprint-3-security-analysis.md),
+[data governance procedures](docs/sprints/sprint-3-data-governance.md), and
+[team acceptance and R4 checklist](docs/sprints/sprint-3-acceptance.md) before final acceptance.
+
+## Sprint 3 team and review responsibilities
+
+| Member | Recorded implementation or current coordination |
+| --- | --- |
+| Devin (`dsehgal-projects`) | Session/profile/history backend, migration, runtime grants, and backend verification in #75; integration review pending. |
+| Ian (`Ian-Peterson`) | Recovery, frontend integration, CI/browser verification, and initial Sprint 3 submission drafts in #76-#78. |
+| Nick (`nwhitton-hash`) | Proposed frontend owner; John reports current work. Branch/PR comparison and contribution evidence pending. |
+| John (`johnmi-works`) | Sprint issue planning, security/governance review and procedures, Scrum evidence, and release/submission coordination. |
+
+Implementation responsibilities do not establish Scrum titles. The team must confirm its actual Scrum roles and record them with real review/standup evidence under #72.
+
 ## Sprint 2 baseline references
 
 [Database setup](docs/database-setup.md) · [API contract](docs/profile-api-contract.md) ·

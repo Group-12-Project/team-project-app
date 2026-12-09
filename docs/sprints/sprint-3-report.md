@@ -1,6 +1,6 @@
 # GradPath Sprint 3 report
 
-December 8, 2026. This report records the review candidate and evidence available at the end of the checked period. See the [McCumber’s Cube analysis and data handling procedures](sprint-3-security-analysis.md), [Sprint 3 status board](https://github.com/orgs/Group-12-Project/projects/1/views/6), and [burndown data](sprint-3-burndown.csv).
+December 8, 2026. This report records the review candidate and evidence available at the end of the checked period. See the [McCumber's Cube analysis](sprint-3-security-analysis.md), [data governance procedures](sprint-3-data-governance.md), [review and acceptance record](sprint-3-acceptance.md), [Sprint 3 status board](https://github.com/orgs/Group-12-Project/projects/1/views/6), and [burndown data](sprint-3-burndown.csv).
 
 ## Implementation and acceptance evidence
 
@@ -10,7 +10,7 @@ December 8, 2026. This report records the review candidate and evidence availabl
 | [#64](https://github.com/Group-12-Project/team-project-app/issues/64) View profile change history | Successful edits create scoped history. Chromium saved an edit and checked its field label in history. The isolated API suite verified cross-account isolation and rollback if the event write fails. | Verified in CI on the integration candidate. Team acceptance pending. |
 | [#65](https://github.com/Group-12-Project/team-project-app/issues/65) Back up and recover student profiles | The restore drill recovered a saved edit, related interests, and history. The other profile remained independent. The drill checked forbidden targets, missing and corrupt archives, and omission of old sessions. | Verified by the automated drill. Independent teammate restore demonstration pending. |
 
-Reviewed code candidate [565a110](https://github.com/Group-12-Project/team-project-app/commit/565a110dc618c1bfba2dc9e2f25b14f98a874bbc). On December 8 [GitHub Actions](https://github.com/Group-12-Project/team-project-app/actions/runs/48184850273) passed 99 tests, lint, server type checking, Prisma validation, the existing PostgreSQL regression tests, the new isolated recovery and restricted-role checks, the production build, and the tracked-artifact check. Chromium covered keyboard use, 375-pixel and 1280-pixel viewport widths, saving to history, session loss, account switching, and reload. The suite used disposable fictional data.
+Reviewed integration candidate [2997502](https://github.com/Group-12-Project/team-project-app/commit/29975026fc050b75133d7d747b8d6b1007df040e). On December 8 [GitHub Actions](https://github.com/Group-12-Project/team-project-app/actions/runs/48186665727) passed 99 tests, lint, server type checking, Prisma validation, the existing PostgreSQL regression tests, the new isolated recovery and restricted-role checks, the production build, and the tracked-artifact check. Chromium covered keyboard use, 375-pixel and 1280-pixel viewport widths, saving to history, session loss, account switching, and reload. The suite used disposable fictional data. These results establish automated checks on that SHA; independent teammate verification and team acceptance remain pending.
 
 ## Engineering decisions and challenges
 
@@ -35,7 +35,9 @@ The [Status Board](https://github.com/orgs/Group-12-Project/projects/1/views/6) 
 
 ## Actual issue-count burndown
 
-The series below uses the [Project Insights Open count](https://github.com/orgs/Group-12-Project/projects/1/insights) with `is:issue label:sprint-3-proposed`. It counts the 12 tracked issues, including the deferred proposal and both story and task issues, as one item each. This is a board measure with no story points. The history shows 12 open issues each day. Code progress is visible in the timeline and PRs below.
+The series below uses the [Project Insights Open count](https://github.com/orgs/Group-12-Project/projects/1/insights) with `is:issue label:sprint-3-proposed`. It counts the 12 tracked issues, including the deferred proposal and both story and task issues, as one item each. The history shows 12 open issues each day. A December 8 check of those issues found all were created November 24, all remain open, and their retrieved issue-event histories contain no closure or reopening events. This supports the open-issue counts; it does not reconstruct Project lane history or historical label membership.
+
+This chart measures open proposal issues, not remaining story points or implementation effort. Parent stories and supporting tasks are both included, so do not add their sizes as separate effort. Numerical effort history cannot be reconstructed from these counts. The implementation and acceptance tables document code progress; retain the actual chart rather than inventing earlier completions or estimates.
 
 ```mermaid
 xychart-beta
@@ -52,8 +54,11 @@ xychart-beta
 | November 24 | John (`johnmi-works`) created the Sprint 3 issue set and coordinated board tracking. GitHub project automation recorded the issues’ initial entries. See [the issue tracker](https://github.com/Group-12-Project/team-project-app/issues?q=label%3Asprint-3-proposed) and [#72](https://github.com/Group-12-Project/team-project-app/issues/72). |
 | December 6 | Devin (`dsehgal-projects`) committed the session and history backend, migration, runtime grants, and verification. See [ba96364](https://github.com/Group-12-Project/team-project-app/commit/ba9636445ea83c64ae3cb18d601f4009fc62ba1f). |
 | December 8 | Ian (`Ian-Peterson`) published the recovery and browser efforts and resolved CI and proxy integration issues. See [85edb21](https://github.com/Group-12-Project/team-project-app/commit/85edb2125c3d2189d4d2017e32a512587fc6e971), [PR #77](https://github.com/Group-12-Project/team-project-app/pull/77), and [CI](https://github.com/Group-12-Project/team-project-app/actions/runs/48184850273). |
+| December 8 | John (`johnmi-works`), with Codex assistance, expanded the security review into [data governance procedures](sprint-3-data-governance.md), checked issue-state history and the exact integration CI reference, and prepared the [acceptance and release record](sprint-3-acceptance.md). Team decisions and personal demonstrations remain explicitly pending. |
 
-Nick (`nwhitton-hash`) was the proposed frontend owner. A Sprint 3 commit or independent review by Nick was not visible in this candidate history. Team-confirmed Scrum roles, fuller standup records, and all-member acceptance and presentation ground the remaining contribution evidence.
+Nick (`nwhitton-hash`) was the proposed frontend owner. John reports Nick is working and has reported a push; a Sprint 3 branch/PR for that work was not visible in the inspected shared repository at this checkpoint. Obtain the actual link and compare it with #77 before accepting the frontend and finalizing contribution credit. This observation does not establish that Nick has no work elsewhere.
+
+John also relayed Ian's macOS startup failure and workaround report. A successful local backend/sign-in check is still unconfirmed. Record these as asynchronous progress reports, not fabricated standup attendance or approval. Team-confirmed Scrum roles, actual standup records, and all-member acceptance/presentation remain open in the [acceptance record](sprint-3-acceptance.md).
 
 ## Reflection and next steps
 
