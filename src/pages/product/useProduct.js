@@ -17,4 +17,3 @@ export function useProduct(api, path) {
     replace: (data) => setResult({ path, data, revision }),
   }
 }
-

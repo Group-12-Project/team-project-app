@@ -148,7 +148,11 @@ try {
   await page.getByText(/demo\.student@example\.invalid · Record/).waitFor()
   await page.getByLabel('Full name').fill('Jordan Sample')
   await page.getByLabel('Student email').fill('jordan-sample@gradpath.example.invalid')
+  const createdRecord = page.waitForResponse((response) =>
+    response.url().endsWith('/api/product/advising') && response.request().method() === 'POST')
   await button('Create and assign').click()
+  const createdResponse = await createdRecord
+  assert.equal(createdResponse.status(), 200, 'The restricted runtime role must be able to create an assigned record')
   await heading('Jordan Sample')
   const newRoute = new URL(page.url()).hash.slice(2)
   await page.getByLabel('Preferred name').fill('Jordy Sample')

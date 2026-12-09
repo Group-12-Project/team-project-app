@@ -69,35 +69,29 @@ export async function advisorCreate(db: PrismaClient, advisor: bigint, body: unk
   const fullName = inputText(data.fullName, 'fullName', 150, 2)
   const email = inputText(data.email, 'email', 255).toLowerCase()
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw invalid('email', 'Enter a complete email address.')
-  try {
-    return await db.$transaction(async (tx) => {
-      const user = await tx.users.create({
-        data: { full_name: fullName, university_email: email, role: 'student', account_status: 'pending' },
-        select: { id: true },
-      })
-      await tx.student_profiles.create({
-        data: { user_id: user.id, preferred_name: fullName.slice(0, 60), student_status: 'Current student' },
-        select: { user_id: true },
-      })
-      // PostgreSQL rounds timestamp(0) to the nearest second. Truncate here so
-      // the new assignment is active when the browser immediately opens it.
-      const assignedAt = new Date(Math.floor(Date.now() / 1_000) * 1_000)
-      await tx.advisor_assignments.create({
-        data: { advisor_user_id: advisor, student_user_id: user.id, assigned_at: assignedAt },
-        select: { student_user_id: true },
-      })
-      await tx.profile_change_events.create({
-        data: { profile_user_id: user.id, actor_user_id: advisor, changed_fields: ['student record created'] },
-        select: { id: true },
-      })
-      return { id: String(user.id) }
+  return db.$transaction(async (tx) => {
+    const [user] = await tx.$queryRaw<{ id: bigint }[]>`INSERT INTO users (full_name, university_email, role)
+      VALUES (${fullName}, ${email}, 'student')
+      ON CONFLICT (university_email) DO NOTHING
+      RETURNING id`
+    if (!user) throw invalid('email', 'A record already uses this email address.')
+    await tx.student_profiles.create({
+      data: { user_id: user.id, preferred_name: fullName.slice(0, 60), student_status: 'Current student' },
+      select: { user_id: true },
     })
-  } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-      throw invalid('email', 'A record already uses this email address.')
-    }
-    throw error
-  }
+    // PostgreSQL rounds timestamp(0) to the nearest second. Truncate here so
+    // the new assignment is active when the browser immediately opens it.
+    const assignedAt = new Date(Math.floor(Date.now() / 1_000) * 1_000)
+    await tx.advisor_assignments.create({
+      data: { advisor_user_id: advisor, student_user_id: user.id, assigned_at: assignedAt },
+      select: { student_user_id: true },
+    })
+    await tx.profile_change_events.create({
+      data: { profile_user_id: user.id, actor_user_id: advisor, changed_fields: ['student record created'] },
+      select: { id: true },
+    })
+    return { id: String(user.id) }
+  })
 }
 
 export async function advisorUpdate(db: PrismaClient, advisor: bigint, value: string, body: unknown) {

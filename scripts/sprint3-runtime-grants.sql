@@ -14,7 +14,7 @@ GRANT USAGE ON SEQUENCE profile_interests_interest_id_seq,
     profile_change_events_id_seq TO gradpath_runtime;
 -- Product reads are scoped by role and assignment in the application.
 GRANT SELECT (full_name) ON TABLE users TO gradpath_runtime;
-GRANT INSERT (full_name, university_email, role, account_status, updated_at)
+GRANT INSERT (full_name, university_email, role)
     ON TABLE users TO gradpath_runtime;
 GRANT INSERT (user_id, preferred_name, student_status) ON TABLE student_profiles TO gradpath_runtime;
 GRANT SELECT, INSERT ON TABLE advisor_assignments TO gradpath_runtime;
