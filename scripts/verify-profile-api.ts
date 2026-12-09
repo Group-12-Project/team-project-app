@@ -59,7 +59,7 @@ try {
   assert.equal(selected.graduateProgram, 'M.S. Computer Science')
   assert.equal(selected.expectedGraduation, 'May 2027')
   assert.equal(typeof selected.gpa, 'string')
-  assert.ok(Number.isInteger(selected.creditsRequired) && selected.creditsRequired > 0)
+  assert.ok(selected.creditsRequired !== null && Number.isInteger(selected.creditsRequired) && selected.creditsRequired > 0)
   assert.ok(selected.courseHistory.length > 0)
   await seedDevelopmentProfile(db)
   assert.deepEqual(await createProfileRepository(db).get(), selected)
