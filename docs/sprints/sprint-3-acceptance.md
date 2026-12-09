@@ -28,6 +28,8 @@ At `2997502`, an editor opened for student A could save after another tab change
 
 [PR #80](https://github.com/Group-12-Project/team-project-app/pull/80) proposes server-checked session context on saves and a two-tab Chromium regression. The acceptance requirement is a rejected stale save with both B's profile and history unchanged, including session replacement for the same student. Keep #78 on hold until the fix is verified and reviewed; prior passing CI on `2997502` does not satisfy this requirement.
 
+[CI on fix commit bc6f21b](https://github.com/Group-12-Project/team-project-app/actions/runs/48212340498) passed 106 tests, the database/recovery/restricted-role suites, and the real two-tab Chromium regression with both profiles and histories unchanged. This verifies the fix candidate. Team review and integration of #80 into #78 are still required before lifting the merge hold.
+
 ## Verification reply format
 
 Each reviewer supplies the following after their check:

@@ -7,6 +7,8 @@ Sprint 2 PostgreSQL/Prisma backend. See the [Sprint 3 backend setup and handoff]
 for migrations, fictional account provisioning, runtime database grants, and verification.
 The browser integration uses the [Sprint 3 session and profile API contract](docs/sprints/sprint-3-session-contract.md).
 
+For the broader product roadmap, see the [remaining-feature handoff for Ian](docs/full-app-feature-handoff.md).
+
 Review the [security analysis](docs/sprints/sprint-3-security-analysis.md),
 [data governance procedures](docs/sprints/sprint-3-data-governance.md), and
 [team acceptance and R4 checklist](docs/sprints/sprint-3-acceptance.md) before final acceptance.
