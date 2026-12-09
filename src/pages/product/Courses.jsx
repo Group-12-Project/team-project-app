@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { FormFeedback, LoadProduct, ProductHeading, ProductSearch } from './shared.jsx'
 import { useProduct } from './useProduct.js'
 
@@ -62,12 +62,14 @@ export function Courses({ api, ratings = false }) {
 }
 
 function RatingControl({ name, label, initial }) {
-  return <label>{label}
-    <select name={name} required defaultValue={initial ?? ''}>
+  const id = useId()
+  return <div className="product-field">
+    <label htmlFor={id}>{label}</label>
+    <select id={id} name={name} required defaultValue={initial ?? ''}>
       <option value="">Choose a rating</option>
       {[1, 2, 3, 4, 5].map((rating) => <option key={rating} value={rating}>{rating}</option>)}
     </select>
-  </label>
+  </div>
 }
 
 function ReviewForm({ api, id, onSaved }) {
