@@ -36,7 +36,8 @@ function readSession(body, response) {
   if (body.authenticated && !/^[A-Za-z0-9_-]{43}$/.test(editContext ?? '')) {
     throw new ProfileApiError('The session could not be confirmed.', 'UNCONFIRMED')
   }
-  return { authenticated: body.authenticated, editContext }
+  const role = response.headers.get('X-GradPath-Role')
+  return { authenticated: body.authenticated, editContext, ...(role && { role }) }
 }
 
 function jsonOptions(method, data, signal) {
@@ -77,11 +78,16 @@ export const sessionApi = {
   async signIn(email, password) {
     const session = await request('/api/auth/sign-in', jsonOptions('POST', { email, password }), readSession)
     if (!session.authenticated) throw new ProfileApiError('Sign-in could not be confirmed.', 'UNCONFIRMED')
-    return session.editContext
+    return session
   },
   async signOut(editContext) {
     if (await request('/api/auth/sign-out', withContext({ method: 'POST' }, editContext)) !== undefined) {
       throw new ProfileApiError('Sign-out could not be confirmed.', 'UNCONFIRMED')
     }
   },
+}
+
+export function productRequest(path, method, body, signal, editContext) {
+  const options = body === undefined ? { method, signal } : jsonOptions(method, body, signal)
+  return request(`/api/product/${path}`, withContext(options, editContext))
 }

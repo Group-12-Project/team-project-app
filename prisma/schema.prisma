@@ -105,6 +105,15 @@ model course_reviews {
   courses           courses                          @relation(fields: [course_id], references: [course_id], onUpdate: NoAction, map: "fk_course_reviews_course")
   student_profiles  student_profiles                 @relation(fields: [student_user_id], references: [user_id], onUpdate: NoAction, map: "fk_course_reviews_student")
   review_flags      review_flags[]
+  workload          Int?
+  difficulty        Int?
+  reading           Int?
+  testing           Int?
+  group_work        Int?
+  product_slot      Int?
+  revision          Int @default(0)
+
+  @@unique([student_user_id, course_id, product_slot], map: "uq_product_review")
 
   @@index([course_id], map: "ix_course_reviews_course")
   @@index([student_user_id], map: "ix_course_reviews_student")
@@ -273,6 +282,10 @@ model semester_plans {
 }
 
 model skills {
+  category             String? @db.VarChar(80)
+  description          String?
+  next_step            String?
+  resource_url         String? @db.VarChar(500)
   skill_id             BigInt                 @id @default(autoincrement())
   skill_name           String                 @unique(map: "skill_name") @db.VarChar(120)
   career_opportunities career_opportunities[]
@@ -301,6 +314,7 @@ model profile_change_events {
 }
 
 model student_profiles {
+  profile_goals              profile_goals[]
   profile_change_events      profile_change_events[]
   user_id                    BigInt                                    @id
   preferred_name             String?                                   @db.VarChar(100)
@@ -495,4 +509,14 @@ enum weekly_time_preferences_preference_type {
   preferred_class
   work
   unavailable
+}
+
+model profile_goals {
+  goal_id         BigInt           @id @default(autoincrement())
+  student_user_id BigInt
+  kind            String           @db.VarChar(20)
+  description     String           @db.VarChar(250)
+  student         student_profiles @relation(fields: [student_user_id], references: [user_id], onDelete: Cascade)
+
+  @@index([student_user_id])
 }

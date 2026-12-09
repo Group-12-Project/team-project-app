@@ -31,8 +31,7 @@ export function isProfile(value) {
       value.courseHistory.every(isCourseRecord) &&
       Number.isFinite(value.creditsCompleted) &&
       value.creditsCompleted >= 0 &&
-      Number.isFinite(value.creditsRequired) &&
-      value.creditsRequired > 0 &&
+      (value.creditsRequired === null || (Number.isFinite(value.creditsRequired) && value.creditsRequired > 0)) &&
       typeof value.expectedGraduation === 'string' &&
       typeof value.gpa === 'string',
   )

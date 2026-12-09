@@ -51,11 +51,13 @@ export function createSessions(db: PrismaClient, secure: boolean) {
       where: {
         token_hash: tokenHash(token),
         expires_at: { gt: new Date() },
-        users: { role: 'student', account_status: 'active', password_hash: { not: null } },
+        users: { account_status: 'active', password_hash: { not: null } },
       },
-      select: { user_id: true },
+      select: { user_id: true, users: { select: { role: true } } },
     })
-    return demoAccounts.find((account) => account.userId === session?.user_id)
+    if (!session) return undefined
+    const fixture = demoAccounts.find((account) => account.userId === session.user_id)
+    return { userId: session.user_id, publicId: fixture?.publicId ?? `account-${session.user_id}`, role: session.users.role }
   }
 
   async function handle(path: string, request: IncomingMessage, response: ServerResponse) {
@@ -65,9 +67,12 @@ export function createSessions(db: PrismaClient, secure: boolean) {
       throw new ProfileError(405, 'INVALID_REQUEST', `Use ${method} for this resource.`)
     }
     if (method === 'GET') {
-      const authenticated = Boolean(await identity(request))
-      if (authenticated) response.setHeader(sessionContextHeader, editContext(readToken(request)!))
-      response.writeHead(200).end(JSON.stringify({ authenticated }))
+      const account = await identity(request)
+      if (account) {
+        response.setHeader(sessionContextHeader, editContext(readToken(request)!))
+        response.setHeader('X-GradPath-Role', account.role)
+      }
+      response.writeHead(200).end(JSON.stringify({ authenticated: Boolean(account) }))
       return
     }
     requireSameOrigin(request)
@@ -90,12 +95,12 @@ export function createSessions(db: PrismaClient, secure: boolean) {
       throw new ProfileError(400, 'INVALID_REQUEST', 'Send email and password.')
     }
     const email = body.email.trim().toLowerCase()
-    const account = demoAccounts.find((fixture) => fixture.email === email)
-    const user = account && await db.users.findFirst({
-      where: { id: account.userId, university_email: account.email, role: 'student', account_status: 'active' },
-      select: { password_hash: true },
+    const user = await db.users.findUnique({
+      where: { university_email: email },
+      select: { id: true, password_hash: true, role: true, account_status: true },
     })
-    if (!await verifyPassword(body.password, user?.password_hash ?? null) || !account) {
+    const active = user?.account_status === 'active'
+    if (!await verifyPassword(body.password, active ? user.password_hash : null) || !active) {
       throw new ProfileError(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect.')
     }
 
@@ -104,19 +109,20 @@ export function createSessions(db: PrismaClient, secure: boolean) {
     await db.$transaction(async (tx) => {
       await tx.student_sessions.deleteMany({
         where: { OR: [
-          { user_id: account.userId, expires_at: { lte: now } },
+          { user_id: user.id, expires_at: { lte: now } },
           ...(previous ? [{ token_hash: tokenHash(previous) }] : []),
         ] },
       })
       await tx.student_sessions.create({
         data: {
-          token_hash: tokenHash(token), user_id: account.userId,
+          token_hash: tokenHash(token), user_id: user.id,
           expires_at: new Date(now.getTime() + lifetimeSeconds * 1000),
         },
       })
     })
     setCookie(response, token, lifetimeSeconds)
     response.setHeader(sessionContextHeader, editContext(token))
+    response.setHeader('X-GradPath-Role', user.role)
     response.writeHead(200).end(JSON.stringify({ authenticated: true }))
   }
 

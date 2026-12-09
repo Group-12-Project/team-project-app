@@ -2,6 +2,7 @@ import { createServer } from 'node:http'
 import type { PrismaClient } from './generated/prisma/client.ts'
 import { createProfileRepository, DEMO_PROFILE, type ProfileIdentity } from './profile/repository.ts'
 import { createSessions, requireSameOrigin, sessionContextHeader } from './auth/session.ts'
+import { handleProduct } from './product/http.ts'
 import { ProfileError } from './profile/errors.ts'
 import { sendProfileError, handleProfileRequest } from './profile/http.ts'
 
@@ -23,9 +24,18 @@ export function startBackend(prisma: PrismaClient, port: number, host: string, o
         await sessions.handle(url.pathname, request, response)
         return
       }
+      if (sessions && url.pathname.startsWith('/api/product/')) {
+        const identity = await sessions.identity(request)
+        if (!identity) throw new ProfileError(401, 'AUTH_REQUIRED', 'Sign in to continue.')
+        sessions.requireContext(request)
+        if (request.method !== 'GET') requireSameOrigin(request)
+        await handleProduct(prisma, identity, url, request, response)
+        return
+      }
       if (sessions && (url.pathname === '/api/profile' || url.pathname === '/api/profile/history')) {
         const identity = await sessions.identity(request)
         if (!identity) throw new ProfileError(401, 'AUTH_REQUIRED', 'Sign in to continue.')
+        if (identity.role !== 'student') throw new ProfileError(403, 'FORBIDDEN', 'Student profile access requires a student account.')
         // A cookie can change in another tab while this editor still holds an old draft.
         // Reject that draft before selecting a repository or performing any write.
         if (request.method === 'PATCH' || request.headers[sessionContextHeader.toLowerCase()] !== undefined) {

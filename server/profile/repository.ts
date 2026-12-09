@@ -34,33 +34,28 @@ function toResponse(row: Row, publicId: string) {
     .filter((course) => ['completed', 'transferred'].includes(course.completion_status))
     .reduce((total, course) => total + course.earned_credits.toNumber(), 0)
   const required = (row.recorded_required_credits ?? row.programs?.required_credits)?.toNumber()
-  if (!row.preferred_name || !row.career_goal || !row.student_status || !row.programs?.program_name ||
-      !row.expected_graduation || !row.gpa || !Number.isInteger(completed) || completed < 0 ||
-      required === undefined || !Number.isInteger(required) || required <= 0) {
-    throw new ProfileError(500, 'INTERNAL_ERROR', 'The stored profile is incomplete. Please contact the development team.')
-  }
   const courseHistory = row.course_history.map((course) => {
     const code = course.course_code_snapshot ?? course.courses?.course_code
     const title = course.course_title_snapshot ?? course.courses?.title
-    if (!code || !title) throw new ProfileError(500, 'INTERNAL_ERROR', 'The stored course history is incomplete.')
     return {
-      id: `history-${course.history_id}`, code, title,
+      id: `history-${course.history_id}`, code: code ?? 'Code unavailable', title: title ?? 'Course record',
       ...(course.terms?.term_name && { term: course.terms.term_name }),
     }
   })
   return {
     id: publicId,
-    preferredName: row.preferred_name,
-    studentStatus: row.student_status,
-    graduateProgram: row.programs.program_name,
+    preferredName: row.preferred_name ?? 'Student',
+    studentStatus: row.student_status ?? 'Status unavailable',
+    graduateProgram: row.programs?.program_name ?? 'No program selected',
     specialization: row.concentrations?.concentration_name ?? null,
     academicInterests: row.profile_interests.map((interest) => interest.interest_name),
-    careerGoal: row.career_goal,
+    careerGoal: row.career_goal ?? '',
     courseHistory,
     creditsCompleted: completed,
-    creditsRequired: required,
-    expectedGraduation: new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(row.expected_graduation),
-    gpa: row.gpa.toString(),
+    creditsRequired: required && required > 0 ? required : null,
+    expectedGraduation: row.expected_graduation
+      ? new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(row.expected_graduation) : '',
+    gpa: row.gpa?.toString() ?? '',
   }
 }
 
