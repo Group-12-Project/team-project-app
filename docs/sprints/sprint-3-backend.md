@@ -5,6 +5,13 @@
 Use Node 22.12 or newer and a private PostgreSQL 17 database with fictional
 data. In a fresh checkout, `npm ci` and `npm run db:local:init` can initialize
 local databases. For an existing checkout, see the [database setup guide](../database-setup.md).
+On Windows, set `POSTGRES_BIN` to PostgreSQL's `bin` directory in PowerShell
+before running the local database helper:
+
+```powershell
+$env:POSTGRES_BIN = 'C:\Program Files\PostgreSQL\17\bin'
+```
+
 Set `DIRECT_URL` to the migration login and run:
 
 ```sh
