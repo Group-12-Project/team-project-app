@@ -39,7 +39,8 @@ try {
   } })
   for (const item of demoAccounts) await owner.advisor_assignments.create({ data: {
     advisor_user_id: advisor.id, student_user_id: item.userId, assigned_at: new Date(0),
-    ...(item === demoAccounts[1] && { ended_at: new Date() }),
+    // Use a past whole second so PostgreSQL timestamp(0) cannot round the end into the future.
+    ...(item === demoAccounts[1] && { ended_at: new Date('2000-01-01T00:00:00Z') }),
   } })
   const seed = await seedFullApp(owner)
   type Session = { cookie: string; context: string }
