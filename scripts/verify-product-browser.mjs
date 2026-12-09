@@ -125,6 +125,11 @@ try {
   await button('Submit review').click()
   await text('Review submitted for moderation.')
   await text('4.0 / 5 · 1 published')
+  await button('Update review').waitFor()
+  await page.getByLabel('Written feedback').fill('The design exercises made it easier to document tradeoffs.')
+  await button('Update review').click()
+  await text('Review submitted for moderation.')
+  await text('4.0 / 5 · 1 published')
   await checkStatus(`reviews/${assignedCode}`, 403, 'PUT', {
     rating: 5, workload: 5, difficulty: 5, reading: 5, testing: 5, group_work: 5, text: 'Ineligible review',
   })
@@ -169,6 +174,11 @@ try {
   await go(reviewRoute.slice(2))
   await text('4.5 / 5 · 2 published')
   await page.getByText(/Alumni contributor/).waitFor()
+  await text('The design exercises made it easier to document tradeoffs.')
+  await link('Classes')
+  await page.getByRole('checkbox', { name: 'Compare GP 6101' }).check()
+  await page.getByRole('checkbox', { name: 'Compare GP 6401' }).check()
+  await page.getByRole('table').getByRole('cell', { name: '4.5 / 5 · 2 published', exact: true }).waitFor()
   await signOut()
   await signIn('returning@gradpath.example.invalid')
   await link('My Profile')

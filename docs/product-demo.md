@@ -19,10 +19,20 @@ read -rs 'second?Second demo student password (different, 12+ characters): '; ec
 read -rs 'product?Product persona password (12+ characters): '; echo
 SPRINT3_STUDENT_1_PASSWORD="$first" SPRINT3_STUDENT_2_PASSWORD="$second" \
   GRADPATH_PRODUCT_DEMO_PASSWORD="$product" npm run db:seed
-unset first second product
 ```
 
 Use `npm run db:local:start` with the same `LOCAL_POSTGRES_PORT` if this checkout already has its local cluster. Adjust `POSTGRES_BIN` for your PostgreSQL 17 installation. The fictional product seed requires a loopback database and refuses production mode. The local helper uses the local database owner for development. Follow [the restricted runtime setup](sprints/sprint-3-backend.md#runtime-database-permissions) before verifying production-style grants.
+
+If the same loader error occurs during seeding, run the seed bundle while the three password variables from the previous block are still set. Clear the variables with the last command after either seed method succeeds:
+
+```zsh
+./node_modules/.bin/esbuild prisma/seed.ts --bundle \
+  --platform=node --packages=external --format=esm \
+  --outfile=node_modules/.cache/gradpath/seed.mjs
+SPRINT3_STUDENT_1_PASSWORD="$first" SPRINT3_STUDENT_2_PASSWORD="$second" \
+  GRADPATH_PRODUCT_DEMO_PASSWORD="$product" node node_modules/.cache/gradpath/seed.mjs
+unset first second product
+```
 
 Start the backend and frontend in separate terminals in the checkout.
 
