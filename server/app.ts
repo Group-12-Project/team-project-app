@@ -1,7 +1,7 @@
 import { createServer } from 'node:http'
 import type { PrismaClient } from './generated/prisma/client.ts'
 import { createProfileRepository, DEMO_PROFILE, type ProfileIdentity } from './profile/repository.ts'
-import { createSessions, requireSameOrigin } from './auth/session.ts'
+import { createSessions, requireSameOrigin, sessionContextHeader } from './auth/session.ts'
 import { ProfileError } from './profile/errors.ts'
 import { sendProfileError, handleProfileRequest } from './profile/http.ts'
 
@@ -26,6 +26,11 @@ export function startBackend(prisma: PrismaClient, port: number, host: string, o
       if (sessions && (url.pathname === '/api/profile' || url.pathname === '/api/profile/history')) {
         const identity = await sessions.identity(request)
         if (!identity) throw new ProfileError(401, 'AUTH_REQUIRED', 'Sign in to continue.')
+        // A cookie can change in another tab while this editor still holds an old draft.
+        // Reject that draft before selecting a repository or performing any write.
+        if (request.method === 'PATCH' || request.headers[sessionContextHeader.toLowerCase()] !== undefined) {
+          sessions.requireContext(request)
+        }
         if (url.pathname === '/api/profile') {
           if (request.method === 'PATCH') requireSameOrigin(request)
           await handleProfileRequest(request, response, createProfileRepository(prisma, identity))

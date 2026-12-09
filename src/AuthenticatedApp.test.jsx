@@ -16,25 +16,38 @@ function json(data, status = 200) {
 
 function simulateApi({ signedIn = false, profileResponse, historyResponse, signOutResponse } = {}) {
   let account = signedIn ? firstEmail : null
+  let serial = 1
+  let editContext = String(serial).padStart(43, 'x')
+  const switchAccount = (email) => { account = email; editContext = String(++serial).padStart(43, 'x') }
+  const session = () => new Response(JSON.stringify({ authenticated: Boolean(account) }), {
+    headers: account ? { 'X-GradPath-Edit-Context': editContext } : {},
+  })
   const profiles = { [firstEmail]: firstProfile, [secondEmail]: secondProfile }
   const histories = { [firstEmail]: [], [secondEmail]: [] }
   const fetch = vi.fn(async (path, options) => {
-    if (path === '/api/auth/session') return json({ authenticated: Boolean(account) })
+    if (path === '/api/auth/session') return session()
     if (path === '/api/auth/sign-in') {
       const { email, password } = JSON.parse(options.body)
       if (profiles[email] && password === 'fixture-password') {
-        account = email
-        return json({ authenticated: true })
+        switchAccount(email)
+        return session()
       }
       return json({ error: { code: 'INVALID_CREDENTIALS' } }, 401)
     }
     if (path === '/api/auth/sign-out') {
+      if (account && options?.headers?.['X-GradPath-Edit-Context'] !== editContext) {
+        return json({ error: { code: 'SESSION_CHANGED' } }, 409)
+      }
       const response = signOutResponse?.()
       if (response) return response
       account = null
       return new Response(null, { status: 204 })
     }
     if (!account) return new Response(null, { status: 401 })
+    const supplied = options?.headers?.['X-GradPath-Edit-Context']
+    if ((options?.method === 'PATCH' || supplied) && supplied !== editContext) {
+      return json({ error: { code: 'SESSION_CHANGED' } }, 409)
+    }
     if (path === '/api/profile/history') return historyResponse?.(account) ?? json({ events: histories[account] })
     if (path !== '/api/profile') throw Error('Unexpected API route')
     const response = profileResponse?.(options, account)
@@ -46,6 +59,7 @@ function simulateApi({ signedIn = false, profileResponse, historyResponse, signO
     return json(profiles[account])
   })
   vi.stubGlobal('fetch', fetch)
+  fetch.switchAccount = switchAccount
   return fetch
 }
 
@@ -167,4 +181,35 @@ it('ignores a late save response from an account that signed out', async () => {
   expect(window.location.hash).toBe('#/profile/edit')
   expect(await screen.findByDisplayValue('Second Student')).toBeVisible()
   expect(screen.queryByDisplayValue('Private draft')).not.toBeInTheDocument()
+})
+
+it('discards an old editor after another tab changes accounts without changing the new profile or history', async () => {
+  const fetch = simulateApi({ signedIn: true })
+  const user = userEvent.setup()
+  window.location.hash = '#/profile/edit'
+  render(<AuthenticatedApp />)
+  const field = await screen.findByLabelText(/preferred name/i)
+  await user.clear(field)
+  await user.type(field, 'First account private draft')
+  fetch.switchAccount(secondEmail)
+  await user.click(screen.getByRole('button', { name: 'Save changes' }))
+  expect(await screen.findByText(/your session changed in another tab/i)).toBeVisible()
+  expect(screen.queryByDisplayValue('First account private draft')).not.toBeInTheDocument()
+  await signIn(user, secondEmail)
+  expect(await screen.findByRole('heading', { name: 'Second Student' })).toBeVisible()
+  expect(await screen.findByText('No profile changes recorded yet.')).toBeVisible()
+  const save = fetch.mock.calls.find(([, options]) => options?.method === 'PATCH')
+  expect(save[1].headers['X-GradPath-Edit-Context']).toBe('1'.padStart(43, 'x'))
+})
+
+it('returns a stale tab to sign-in while preserving the active session', async () => {
+  const fetch = simulateApi({ signedIn: true })
+  const user = userEvent.setup()
+  render(<AuthenticatedApp />)
+  expect(await screen.findByRole('heading', { name: 'First Student' })).toBeVisible()
+  fetch.switchAccount(secondEmail)
+  await user.click(screen.getByRole('button', { name: 'Sign out' }))
+  expect(await screen.findByText(/session changed in another tab/i)).toBeVisible()
+  const session = await fetch('/api/auth/session')
+  expect(await session.json()).toEqual({ authenticated: true })
 })

@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { PrismaClient } from '../generated/prisma/client.ts'
 import { readJson } from '../json.ts'
@@ -9,6 +9,9 @@ import { verifyPassword } from './password.ts'
 const lifetimeSeconds = 8 * 60 * 60
 const cookieName = 'gradpath_session'
 const tokenHash = (token: string) => createHash('sha256').update(token).digest('hex')
+export const sessionContextHeader = 'X-GradPath-Edit-Context'
+const editContext = (token: string) => createHash('sha256')
+  .update('gradpath:profile-edit-context:').update(token).digest('base64url')
 
 export function requireSameOrigin(request: IncomingMessage) {
   const origin = request.headers.origin
@@ -32,6 +35,15 @@ export function createSessions(db: PrismaClient, secure: boolean) {
     response.setHeader('Set-Cookie', `${cookieName}=${token}; Path=/api; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${flags}`)
   }
 
+  function requireContext(request: IncomingMessage) {
+    const token = readToken(request)
+    const supplied = request.headers[sessionContextHeader.toLowerCase()]
+    if (!token || typeof supplied !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(supplied) ||
+        !timingSafeEqual(Buffer.from(supplied), Buffer.from(editContext(token)))) {
+      throw new ProfileError(409, 'SESSION_CHANGED', 'Your session changed. Sign in again before editing.')
+    }
+  }
+
   async function identity(request: IncomingMessage) {
     const token = readToken(request)
     if (!token) return undefined
@@ -53,13 +65,18 @@ export function createSessions(db: PrismaClient, secure: boolean) {
       throw new ProfileError(405, 'INVALID_REQUEST', `Use ${method} for this resource.`)
     }
     if (method === 'GET') {
-      response.writeHead(200).end(JSON.stringify({ authenticated: Boolean(await identity(request)) }))
+      const authenticated = Boolean(await identity(request))
+      if (authenticated) response.setHeader(sessionContextHeader, editContext(readToken(request)!))
+      response.writeHead(200).end(JSON.stringify({ authenticated }))
       return
     }
     requireSameOrigin(request)
     const previous = readToken(request)
     if (path === '/api/auth/sign-out') {
-      if (previous) await db.student_sessions.deleteMany({ where: { token_hash: tokenHash(previous) } })
+      if (previous) {
+        requireContext(request)
+        await db.student_sessions.deleteMany({ where: { token_hash: tokenHash(previous) } })
+      }
       setCookie(response, '', 0)
       response.writeHead(204).end()
       return
@@ -99,8 +116,9 @@ export function createSessions(db: PrismaClient, secure: boolean) {
       })
     })
     setCookie(response, token, lifetimeSeconds)
+    response.setHeader(sessionContextHeader, editContext(token))
     response.writeHead(200).end(JSON.stringify({ authenticated: true }))
   }
 
-  return { identity, handle }
+  return { identity, handle, requireContext }
 }

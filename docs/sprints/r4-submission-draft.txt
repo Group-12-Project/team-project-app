@@ -2,8 +2,9 @@ GradPath Sprint 3 / R4 submission draft
 Team: Group 12 (Ian Peterson, Devin, Nick, John)
 Repository: https://github.com/Group-12-Project/team-project-app
 Sprint 3 Project: https://github.com/orgs/Group-12-Project/projects/1/views/6
-Candidate code: https://github.com/Group-12-Project/team-project-app/commit/565a110dc618c1bfba2dc9e2f25b14f98a874bbc
-Candidate verification: https://github.com/Group-12-Project/team-project-app/actions/runs/48184850273
+Candidate code: https://github.com/Group-12-Project/team-project-app/commit/29975026fc050b75133d7d747b8d6b1007df040e
+Candidate verification: https://github.com/Group-12-Project/team-project-app/actions/runs/48186665727
+Integration PR: https://github.com/Group-12-Project/team-project-app/pull/78
 
 Sprint 3 story evidence
 #63 Sign in and access your own profile: https://github.com/Group-12-Project/team-project-app/issues/63
@@ -13,6 +14,10 @@ Sprint 3 story evidence
 Report: docs/sprints/sprint-3-report.md
 Security analysis: docs/sprints/sprint-3-security-analysis.md
 Burndown: docs/sprints/sprint-3-burndown.csv
+Data governance: docs/sprints/sprint-3-data-governance.md
+Review and acceptance: docs/sprints/sprint-3-acceptance.md
+
+After acceptance, replace document paths with accessible URLs pinned to the final accepted SHA. Confirm the instructor's exact field names and order before submitting this text.
 
 Complete against the instructor’s template after acceptance.
 Accepted commit SHA: [pending]

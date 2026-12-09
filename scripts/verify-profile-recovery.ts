@@ -37,6 +37,7 @@ async function api(client: ReturnType<typeof createPrismaClient>) {
   const endpoint = server.address()
   assert(endpoint && typeof endpoint !== 'string')
   const origin = `http://127.0.0.1:${endpoint.port}`
+  const contexts = new Map<string, string>()
   const request = async (route: string, status: number, method = 'GET', cookie = '', body?: object) => {
     const response = await fetch(origin + route, {
       method,
@@ -44,13 +45,14 @@ async function api(client: ReturnType<typeof createPrismaClient>) {
         origin,
         ...(cookie && { cookie }),
         ...(body && { 'content-type': 'application/json' }),
+        ...(contexts.has(cookie) && { 'X-GradPath-Edit-Context': contexts.get(cookie)! }),
       },
       ...(body && { body: JSON.stringify(body) }),
     })
     assert.equal(response.status, status, `${method} ${route}`)
     return response
   }
-  return Object.assign(request, { origin })
+  return Object.assign(request, { origin, contexts })
 }
 
 async function signIn(request: Awaited<ReturnType<typeof api>>, index: number) {
@@ -60,6 +62,9 @@ async function signIn(request: Awaited<ReturnType<typeof api>>, index: number) {
   })
   const cookie = response.headers.get('set-cookie')?.split(';')[0]
   assert(cookie)
+  const context = response.headers.get('X-GradPath-Edit-Context')
+  assert(context)
+  request.contexts.set(cookie, context)
   return cookie
 }
 

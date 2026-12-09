@@ -9,7 +9,9 @@ export class ProfileApiError extends Error {
   }
 }
 
-async function request(path, options) {
+const contextHeader = 'X-GradPath-Edit-Context'
+
+async function request(path, options, readResponse) {
   let response
   try {
     response = await fetch(path, options)
@@ -21,7 +23,20 @@ async function request(path, options) {
   if (!response.ok) {
     throw new ProfileApiError(body?.error?.message || 'The request failed.', body?.error?.code, body?.error?.fields, response.status)
   }
-  return body
+  return readResponse ? readResponse(body, response) : body
+}
+
+function withContext(options, editContext) {
+  return editContext ? { ...options, headers: { ...options.headers, [contextHeader]: editContext } } : options
+}
+
+function readSession(body, response) {
+  if (typeof body?.authenticated !== 'boolean') throw new ProfileApiError('The session could not be confirmed.', 'UNCONFIRMED')
+  const editContext = response.headers.get(contextHeader)
+  if (body.authenticated && !/^[A-Za-z0-9_-]{43}$/.test(editContext ?? '')) {
+    throw new ProfileApiError('The session could not be confirmed.', 'UNCONFIRMED')
+  }
+  return { authenticated: body.authenticated, editContext }
 }
 
 function jsonOptions(method, data, signal) {
@@ -40,11 +55,11 @@ async function profileRequest(options) {
 }
 
 export const profileApi = {
-  load: (signal) => profileRequest({ signal }),
-  save: ({ preferredName, academicInterests, careerGoal }, signal) =>
-    profileRequest(jsonOptions('PATCH', { preferredName, academicInterests, careerGoal }, signal)),
-  async history(signal) {
-    const body = await request('/api/profile/history', { signal })
+  load: (signal, editContext) => profileRequest(withContext({ signal }, editContext)),
+  save: ({ preferredName, academicInterests, careerGoal }, signal, editContext) =>
+    profileRequest(withContext(jsonOptions('PATCH', { preferredName, academicInterests, careerGoal }, signal), editContext)),
+  async history(signal, editContext) {
+    const body = await request('/api/profile/history', withContext({ signal }, editContext))
     if (!Array.isArray(body?.events) || !body.events.every((event) =>
       typeof event?.id === 'string' && typeof event.changedAt === 'string' &&
       Number.isFinite(Date.parse(event.changedAt)) &&
@@ -57,16 +72,15 @@ export const profileApi = {
 
 export const sessionApi = {
   async check(signal) {
-    const body = await request('/api/auth/session', { signal })
-    if (typeof body?.authenticated !== 'boolean') throw new ProfileApiError('The session could not be confirmed.', 'UNCONFIRMED')
-    return body.authenticated
+    return request('/api/auth/session', { signal }, readSession)
   },
   async signIn(email, password) {
-    const body = await request('/api/auth/sign-in', jsonOptions('POST', { email, password }))
-    if (body?.authenticated !== true) throw new ProfileApiError('Sign-in could not be confirmed.', 'UNCONFIRMED')
+    const session = await request('/api/auth/sign-in', jsonOptions('POST', { email, password }), readSession)
+    if (!session.authenticated) throw new ProfileApiError('Sign-in could not be confirmed.', 'UNCONFIRMED')
+    return session.editContext
   },
-  async signOut() {
-    if (await request('/api/auth/sign-out', { method: 'POST' }) !== undefined) {
+  async signOut(editContext) {
+    if (await request('/api/auth/sign-out', withContext({ method: 'POST' }, editContext)) !== undefined) {
       throw new ProfileApiError('Sign-out could not be confirmed.', 'UNCONFIRMED')
     }
   },
