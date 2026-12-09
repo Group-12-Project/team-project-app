@@ -24,10 +24,10 @@ describe('ProfileView', () => {
     expect(screen.getByText('No completed courses to display yet.')).toBeInTheDocument()
   })
 
-  it('labels official academic information as read only', () => {
+  it('labels GradPath academic information as read only', () => {
     render(<ProfileView profile={sampleProfile} onEdit={vi.fn()} />)
 
-    expect(screen.getAllByText('Official · read only')).toHaveLength(2)
+    expect(screen.getAllByText('GradPath record · read only')).toHaveLength(2)
     expect(screen.getByRole('button', { name: 'Edit profile' })).toBeEnabled()
   })
 })

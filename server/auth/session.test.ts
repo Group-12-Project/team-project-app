@@ -15,7 +15,7 @@ function request(token: string, context?: string) {
 }
 
 async function fixture() {
-  const db = { student_sessions: { findFirst: vi.fn().mockResolvedValue({ user_id: demoAccounts[0].userId }) } }
+  const db = { student_sessions: { findFirst: vi.fn().mockResolvedValue({ user_id: demoAccounts[0].userId, users: { role: 'student' } }) } }
   const sessions = createSessions(db as unknown as PrismaClient, false)
   async function context(token: string) {
     const headers = new Map<string, string>()
