@@ -1,9 +1,9 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { ProfileError, profileFailure } from './errors.ts'
 import { readJson } from '../json.ts'
-import type { ProfileRepository } from './repository.ts'
+interface ProfileHandlerRepository { get(): Promise<unknown>; update(input: unknown): Promise<unknown> }
 
-export async function handleProfileRequest(request: IncomingMessage, response: ServerResponse, repository: ProfileRepository) {
+export async function handleProfileRequest(request: IncomingMessage, response: ServerResponse, repository: ProfileHandlerRepository) {
   try {
     if (new URL(request.url ?? '/', 'http://localhost').search) {
       throw new ProfileError(400, 'INVALID_REQUEST', 'Profile selection parameters are not supported.')

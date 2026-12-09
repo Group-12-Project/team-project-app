@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseEnv } from 'node:util'
+import { seedProductDemo } from '../prisma/seedProduct.ts'
 import { seedDevelopmentProfile } from '../prisma/seedProfile.ts'
 import { startBackend } from '../server/app.ts'
 import { demoAccounts } from '../server/auth/accounts.ts'
@@ -26,6 +27,7 @@ const recoveredEdit = { preferredName: 'Recovery drill edit', academicInterests:
 const passwords = demoAccounts.map(() => randomBytes(24).toString('base64url'))
 let source: ReturnType<typeof createPrismaClient> | undefined
 let recovered: ReturnType<typeof createPrismaClient> | undefined
+let productRuntime: ReturnType<typeof createPrismaClient> | undefined
 const servers: ReturnType<typeof startBackend>[] = []
 let stage = 'reserve a loopback port'
 let initialized = false
@@ -158,7 +160,8 @@ try {
     stdio: 'pipe',
   })
   const runtimePassword = randomBytes(24).toString('hex')
-  const grants = await readFile(path.join(repo, 'scripts/sprint3-runtime-grants.sql'), 'utf8')
+  const grants = (await Promise.all(['sprint3-runtime-grants.sql', 'full-app-runtime-grants.sql']
+    .map((file) => readFile(path.join(repo, 'scripts', file), 'utf8')))).join('\n')
   execFileSync(env.POSTGRES_BIN ? path.join(env.POSTGRES_BIN, 'psql') : 'psql', [
     '--host=127.0.0.1', `--port=${address.port}`, '--username=gradpath_local', '--dbname=gradpath_local_test',
     '--no-password', '--no-psqlrc', '--set=ON_ERROR_STOP=1',
@@ -182,6 +185,15 @@ try {
   assert.equal(verification.status, 0)
   console.log('Independent run of the Sprint 3 session, history, rollback, and restricted-role suite passed.')
 
+  stage = 'verify full-app endpoints under the restricted runtime role'
+  const fullApp = spawnSync(process.execPath, ['--import', 'tsx', path.join(repo, 'scripts/verify-full-app.ts')], {
+    cwd: repo, env: {
+      ...env, DATABASE_URL: config.DATABASE_URL, TEST_DATABASE_URL: verificationUrl.toString(),
+      SPRINT3_TEST_RUNTIME_URL: runtimeUrl.toString(),
+    }, stdio: 'inherit',
+  })
+  assert.equal(fullApp.status, 0)
+
   if (env.SPRINT3_PLAYWRIGHT_MODULE) {
     stage = 'verify the browser session and profile flows'
     // Keep this process available to serve the real API while Chromium runs.
@@ -200,6 +212,32 @@ try {
       })
     })
     assert(passed)
+
+    stage = 'verify the connected product features under the restricted database role'
+    const productPassword = randomBytes(24).toString('base64url')
+    const owner = createPrismaClient(verificationUrl.toString())
+    try {
+      await seedDevelopmentProfile(owner, demoAccounts[0], await hashPassword(passwords[0]))
+      await seedProductDemo(owner, productPassword)
+    } finally {
+      await owner.$disconnect()
+    }
+    productRuntime = createPrismaClient(runtimeUrl.toString())
+    const productApi = await api(productRuntime)
+    const productPassed = await new Promise((resolve) => {
+      execFile(process.execPath, [path.join(repo, 'scripts/verify-product-browser.mjs')], {
+        cwd: repo, env: {
+          ...env, PROFILE_API_TARGET: productApi.origin,
+          PRODUCT_BROWSER_STUDENT_PASSWORD: passwords[0],
+          PRODUCT_BROWSER_DEMO_PASSWORD: productPassword,
+        },
+      }, (error, stdout, stderr) => {
+        process.stdout.write(stdout)
+        process.stderr.write(stderr)
+        resolve(!error)
+      })
+    })
+    assert(productPassed)
   }
 } catch {
   console.error(`Recovery drill failed while attempting to ${stage}.`)
@@ -210,7 +248,7 @@ try {
     server.close()
     return closed
   }))
-  await Promise.all([source?.$disconnect(), recovered?.$disconnect()])
+  await Promise.all([source?.$disconnect(), recovered?.$disconnect(), productRuntime?.$disconnect()])
   if (initialized) {
     const stopped = spawnSync(process.execPath, [localScript, 'stop'], { cwd: scratch, env, stdio: 'pipe' })
     if (stopped.status !== 0) throw Error('Could not stop the disposable PostgreSQL cluster for cleanup.')

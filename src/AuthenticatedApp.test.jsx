@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import AuthenticatedApp from './AuthenticatedApp.jsx'
@@ -78,15 +78,15 @@ it('checks the session, gates protected pages, handles failed sign-in, and accep
   const fetch = simulateApi()
   const user = userEvent.setup()
   render(<AuthenticatedApp />)
-  expect(await screen.findByLabelText('University email')).toHaveFocus()
+  await waitFor(() => expect(screen.getByLabelText('University email')).toHaveFocus())
   expect(fetch.mock.calls.map(([path]) => path)).toEqual(['/api/auth/session'])
   await signIn(user, firstEmail, 'wrong-password')
   expect(await screen.findByRole('alert')).toHaveTextContent('incorrect')
-  expect(screen.getByLabelText('Password')).toHaveFocus()
+  await waitFor(() => expect(screen.getByLabelText('Password')).toHaveFocus())
   expect(screen.getByLabelText('Password')).toHaveValue('')
   await signIn(user)
   expect(await screen.findByRole('heading', { name: 'First Student' })).toBeVisible()
-  expect(screen.getByRole('main')).toHaveFocus()
+  await waitFor(() => expect(screen.getByRole('main')).toHaveFocus())
   expect(await screen.findByText('No profile changes recorded yet.')).toBeVisible()
 })
 

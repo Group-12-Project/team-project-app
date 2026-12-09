@@ -8,3 +8,7 @@ export const demoAccounts = [
     email: 'second.student@example.invalid', passwordVariable: 'SPRINT3_STUDENT_2_PASSWORD',
   },
 ] as const
+
+export function studentPublicId(userId: bigint) {
+  return demoAccounts.find((account) => account.userId === userId)?.publicId ?? `student-${userId}`
+}
