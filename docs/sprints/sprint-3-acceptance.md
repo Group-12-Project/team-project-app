@@ -69,4 +69,6 @@ At 7:42 p.m. EST on December 8 (`2026-12-09T00:42:52Z`), John's assigned #72 mov
 - [ ] Record all four members' actual presentation participation and demonstrate each delivered story.
 - [ ] Check course-staff access and record actual submission separately from GitHub publication.
 
-Keep issues open until their remaining acceptance criteria have evidence. This document records no merge, release, course submission, or completed personal restore.
+Devin clarified that Codex performed checks locally on his Mac and requested terminal commands for his own run. The local drill result above is therefore reported AI-assisted execution in his environment; his personal terminal recheck is still planned. Keep that distinction when recording presentation evidence.
+
+Keep issues open until their remaining acceptance criteria have evidence. This document records no merge, release, course submission, or independent restore executed by John.
