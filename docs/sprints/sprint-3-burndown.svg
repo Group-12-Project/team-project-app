@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="370" viewBox="0 0 900 370" role="img" aria-labelledby="title description">
+<title id="title">Sprint 3 original issue count, November 24 to December 9, 2026</title>
+<desc id="description">Twelve original proposal issues were open from November 24 through December 8. Five implementation issues were closed on December 9, leaving seven open. This count measures issue status, not remaining engineering effort.</desc>
+<rect width="900" height="370" fill="white"/>
+<g font-family="Arial, sans-serif" font-size="15" fill="#20352c">
+<text x="90" y="24" font-size="20" font-weight="bold">Sprint 3 original open issues</text>
+<line x1="90" y1="274" x2="810" y2="274" stroke="#e2e8e4"/><text x="76" y="279" text-anchor="end">0</text>
+<line x1="90" y1="202" x2="810" y2="202" stroke="#e2e8e4"/><text x="76" y="207" text-anchor="end">4</text>
+<line x1="90" y1="130" x2="810" y2="130" stroke="#e2e8e4"/><text x="76" y="135" text-anchor="end">8</text>
+<line x1="90" y1="58" x2="810" y2="58" stroke="#e2e8e4"/><text x="76" y="63" text-anchor="end">12</text>
+<line x1="90" y1="40" x2="90" y2="274" stroke="#65756c"/>
+<line x1="90" y1="274" x2="810" y2="274" stroke="#65756c"/>
+<polyline points="90,58 138,58 186,58 234,58 282,58 330,58 378,58 426,58 474,58 522,58 570,58 618,58 666,58 714,58 762,58 810,148" fill="none" stroke="#176347" stroke-width="4"/>
+<circle cx="810" cy="148" r="5" fill="#176347"/>
+<text x="825" y="153" font-weight="bold">7 open</text>
+<text x="90" y="302" text-anchor="middle">Nov 24</text>
+<text x="234" y="302" text-anchor="middle">Nov 27</text>
+<text x="378" y="302" text-anchor="middle">Nov 30</text>
+<text x="522" y="302" text-anchor="middle">Dec 3</text>
+<text x="666" y="302" text-anchor="middle">Dec 6</text>
+<text x="810" y="302" text-anchor="middle">Dec 9</text>
+<text x="90" y="333">Five verified implementation issues closed on December 9.</text>
+<text x="90" y="356">Count includes parent stories, tasks and deferred #74; it is not an effort burndown.</text>
+</g>
+</svg>
+

@@ -20,6 +20,8 @@ Updated December 9, 2026. Application [62dea86](https://github.com/Group-12-Proj
 
 ## Team roles and review
 
+Closeout issue reconciliation completed on December 9. Verified implementation issues #63/#64/#67/#68/#71 are closed/Done. #65/#66/#69/#70/#72/#73 retain their unresolved operating, review or course-delivery criteria and are In Progress. #74 remains a Todo backlog candidate. Seven of the original twelve issues remain open. This accurately records remaining criteria alongside the delivered software.
+
 John is the recorded coordination lead. Devin's backend/database work, Ian's product/recovery/verification work, and Nick's UI/platform contributions are recorded with their actual evidence. Their assigned final-presentation topics do not change implementation authorship.
 
 No formal Scrum Master/Product Owner appointments or daily meeting attendance were supplied. Existing dates and asynchronous updates are preserved. Complete any formal course-role fields using the actual team agreement.

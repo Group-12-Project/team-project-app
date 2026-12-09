@@ -42,7 +42,11 @@ The [governance procedure](sprint-3-data-governance.md) covers fictional data, a
 | #73 | R4 publication and final submission package prepared; course upload and recording links require the submitter |
 | #74 | Deferred availability hardening candidate |
 
-The [board](https://github.com/orgs/Group-12-Project/projects/1/views/6), [activity record](sprint-3-activity-log.md), and [burndown data](sprint-3-burndown.csv) preserve actual timing. The open-issue series counts proposal items, not remaining engineering effort or story points. Formal sprint estimates were not supplied, so no effort burndown is reconstructed.
+The [board](https://github.com/orgs/Group-12-Project/projects/1/views/6), [activity record](sprint-3-activity-log.md), and [burndown data](sprint-3-burndown.csv) preserve actual timing. On December 9, issues #63/#64/#67/#68/#71 were closed with verified evidence and moved to Done. The seven remaining original issues are open: six In Progress for operational/review/course-delivery work and deferred #74 in Todo.
+
+![Actual original open-issue count from November 24 through December 9](sprint-3-burndown.svg)
+
+The open-issue series counts proposal items, not remaining engineering effort or story points. Formal sprint estimates were not supplied, so no effort burndown is reconstructed. The drop on December 9 records the actual closeout transitions, not an assumption that all implementation occurred on that date. Follow-up #86 is outside this original twelve-issue series.
 
 ## Engineering decisions and reflection
 
