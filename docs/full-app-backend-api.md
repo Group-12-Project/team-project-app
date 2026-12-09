@@ -1,6 +1,6 @@
-# Full-app backend API for Ian
+# Role-aware sign-in API
 
-Branch `feature/full-app-backend`, based on merged Sprint 3. Use relative
+Issue #5 sign-in slice, based on merged Sprint 3. Use relative
 `/api` paths through Vite's existing proxy. The server sets an HttpOnly
 session cookie. Keep the `X-GradPath-Edit-Context` response header from
 sign-in or session status in tab memory and send it on mutations and
@@ -21,7 +21,30 @@ and `403 FORBIDDEN` for the wrong role. Errors use
 `{"error":{"code":"FORBIDDEN","message":"A student account is required."}}`.
 Students and advisors are provisioned by the database operator. Store emails
 normalized to lowercase and passwords as scrypt hashes. The two existing
-fictional logins and their profile IDs are preserved.
+fictional logins and their profile IDs are preserved. Student status comes
+from the existing profile record. Accounts with no associated student profile
+return `null` for this field. Advisors can sign in and load their account
+metadata. The assigned-student API belongs to #12.
+
+On Devin's Mac, the local restricted connection is in the ignored
+`.codex-tmp/runtime.env`. Start the backend on port 33078 and point Vite
+at it from a second terminal:
+
+```sh
+env -u DATABASE_URL DOTENV_CONFIG_PATH=.codex-tmp/runtime.env PORT=33078 npm run server:dev
+PROFILE_API_TARGET=http://127.0.0.1:33078 npm run dev
+```
+
+After signing in in the app, run
+`await fetch('/api/account').then(r => r.json())` in its browser console.
+For the first fictional student, the result is
+`{"role":"student","studentStatus":"Current graduate student"}`.
+
+Disposable PostgreSQL verification provisions an extra student and an advisor,
+checks advisor access denials and inactive account rejection, and confirms a
+student profile edit and history persist after signing out and signing back in.
+Run it via `node --import tsx scripts/verify-profile-recovery.ts` with the
+PostgreSQL tools configured as described in the recovery guide.
 
 For Mac setup, follow [the Sprint 3 backend guide](sprints/sprint-3-backend.md)
 and run `npm run server:dev` using the restricted database URL. The guide

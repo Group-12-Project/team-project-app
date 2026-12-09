@@ -23,7 +23,7 @@ export function startBackend(prisma: PrismaClient, port: number, host: string, o
         await sessions.handle(url.pathname, request, response)
         return
       }
-      if (sessions && (['/api/account', '/api/profile', '/api/profile/history'].includes(url.pathname))) {
+      if (sessions && ['/api/account', '/api/profile', '/api/profile/history'].includes(url.pathname)) {
         const identity = await sessions.identity(request)
         if (!identity) throw new ProfileError(401, 'AUTH_REQUIRED', 'Sign in to continue.')
         // A cookie can change in another tab while this editor still holds an old draft.

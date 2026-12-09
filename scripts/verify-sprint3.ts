@@ -47,7 +47,7 @@ try {
     await seedDevelopmentProfile(admin, account, await hashPassword(passwords[index]))
   }
 
-  for (const path of ['/api/profile', '/api/profile/history']) {
+  for (const path of ['/api/account', '/api/profile', '/api/profile/history']) {
     assert.equal((await request(path)).status, 401)
   }
   assert.equal((await request('/api/profile', 'PATCH', '', { preferredName: 'Signed out' })).status, 401)
@@ -59,10 +59,8 @@ try {
     email: demoAccounts[0].email, password: passwords[0],
   }, 'https://cross-site.invalid')).status, 403)
 
-  async function signIn(index: number, previous = '') {
-    const response = await request('/api/auth/sign-in', 'POST', previous, {
-      email: demoAccounts[index].email, password: passwords[index],
-    }, base)
+  async function signInWithCredentials(email: string, password: string, previous = '') {
+    const response = await request('/api/auth/sign-in', 'POST', previous, { email, password }, base)
     assert.equal(response.status, 200)
     const setCookie = response.headers.get('set-cookie') ?? ''
     for (const flag of ['HttpOnly', 'SameSite=Strict', 'Secure', 'Max-Age=28800', 'Path=/api']) {
@@ -76,6 +74,8 @@ try {
     return cookie
   }
 
+  const signIn = (index: number, previous = '') =>
+    signInWithCredentials(demoAccounts[index].email, passwords[index], previous)
   const first = await signIn(0)
   const second = await signIn(1)
   assert.deepEqual(await (await request('/api/auth/session', 'GET', first)).json(), { authenticated: true })
@@ -95,6 +95,62 @@ try {
   const secondBefore = await profile(second)
   assert.equal(before.id, demoAccounts[0].publicId)
   assert.equal(secondBefore.id, demoAccounts[1].publicId)
+  assert.deepEqual(await (await request('/api/account', 'GET', first)).json(), {
+    role: 'student', studentStatus: before.studentStatus,
+  })
+
+  const extraPassword = randomBytes(24).toString('base64url')
+  const extraHash = await hashPassword(extraPassword)
+  const extraStudent = await admin.users.create({ data: {
+    full_name: 'Returning Fixture', university_email: 'returning.fixture@example.invalid',
+    password_hash: extraHash, role: 'student', account_status: 'active',
+  } })
+  const academic = await admin.student_profiles.findUniqueOrThrow({
+    where: { user_id: demoAccounts[0].userId },
+    select: { program_id: true, concentration_id: true, expected_graduation: true, gpa: true,
+      recorded_completed_credits: true, recorded_required_credits: true },
+  })
+  await admin.student_profiles.create({ data: {
+    ...academic, user_id: extraStudent.id, preferred_name: 'Returning Fixture',
+    career_goal: 'Complete the fictional degree.', student_status: 'Returning graduate student',
+  } })
+  const advisor = await admin.users.create({ data: {
+    full_name: 'Advisor Fixture', university_email: 'advisor.fixture@example.invalid',
+    password_hash: extraHash, role: 'advisor', account_status: 'active',
+  } })
+  const advisorCookie = await signInWithCredentials(advisor.university_email, extraPassword)
+  assert.deepEqual(await (await request('/api/account', 'GET', advisorCookie)).json(), {
+    role: 'advisor', studentStatus: null,
+  })
+  for (const path of ['/api/profile', '/api/profile/history']) {
+    const denied = await request(path, 'GET', advisorCookie)
+    assert.equal(denied.status, 403)
+    assert.equal((await denied.json()).error.code, 'FORBIDDEN')
+  }
+  assert.equal((await request('/api/profile', 'PATCH', advisorCookie, { preferredName: 'Forbidden' }, base)).status, 403)
+  assert.equal((await request('/api/account', 'GET', advisorCookie, undefined, base, contexts.get(first)!)).status, 409)
+  assert.equal((await request('/api/auth/sign-out', 'POST', advisorCookie, undefined, base)).status, 204)
+  assert.equal((await request('/api/account', 'GET', advisorCookie)).status, 401)
+
+  const studentCookie = await signInWithCredentials(extraStudent.university_email.toUpperCase(), extraPassword)
+  assert.equal((await profile(studentCookie)).id, `student-${extraStudent.id}`)
+  assert.deepEqual(await (await request('/api/account', 'GET', studentCookie)).json(), {
+    role: 'student', studentStatus: 'Returning graduate student',
+  })
+  assert.equal((await request('/api/profile', 'PATCH', studentCookie, { preferredName: 'Returning Student Edit' }, base)).status, 200)
+  assert.equal((await request('/api/auth/sign-out', 'POST', studentCookie, undefined, base)).status, 204)
+  const newStudentSession = await signInWithCredentials(extraStudent.university_email, extraPassword)
+  assert.equal((await profile(newStudentSession)).preferredName, 'Returning Student Edit')
+  assert.equal((await history(newStudentSession)).length, 1)
+
+  await admin.users.update({ where: { id: advisor.id }, data: { account_status: 'suspended' } })
+  const inactive = await request('/api/auth/sign-in', 'POST', '', {
+    email: advisor.university_email, password: extraPassword,
+  }, base)
+  assert.equal(inactive.status, 401)
+  assert.equal((await inactive.json()).error.code, 'INVALID_CREDENTIALS')
+  console.log('Provisioned student and advisor HTTP checks passed, including authorization and persistence across sessions.')
+
   // Model an A editor sending its draft after the browser cookie changed to B in another tab.
   const staleDraft = { preferredName: 'A draft must never change B', academicInterests: ['Private draft'] }
   const staleSave = await request('/api/profile', 'PATCH', second, staleDraft, base, contexts.get(first)!)
@@ -138,7 +194,7 @@ try {
   assert(Number.isFinite(Date.parse(events[0].changedAt)))
   assert.deepEqual(await profile(second), secondBefore)
   assert.deepEqual(await history(second), [])
-  const event = await admin.profile_change_events.findFirstOrThrow()
+  const event = await admin.profile_change_events.findFirstOrThrow({ where: { profile_user_id: demoAccounts[0].userId } })
   assert.equal(event.actor_user_id, demoAccounts[0].userId)
   assert.equal(event.profile_user_id, demoAccounts[0].userId)
 
