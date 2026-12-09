@@ -30,7 +30,19 @@ describes the integrated sign-in and profile history screens.
 
 Ian reported `ECANCELED` from `tsx` during local backend startup. His follow-up reports successful startup of an esbuild-bundled backend using the application code at `2997502`, with PostgreSQL connection, both account sign-ins through Vite, separate profiles, wrong-password rejection, and session revocation on sign-out.
 
-The exact esbuild build command, output location, and Node start command have been requested for this guide. Until those are recorded, this is a reported workaround rather than a reproducible command sequence. It does not establish that `npm run server:dev` itself was fixed. Record the local environment and any error with the [acceptance results](sprint-3-acceptance.md).
+Ian supplied these exact commands to run from the repository root after installing dependencies, generating the Prisma client, migrating/provisioning the fictional database, and configuring the runtime connection above. PostgreSQL must already be running.
+
+```sh
+./node_modules/.bin/esbuild server/index.ts --bundle \
+  --platform=node --packages=external --format=esm \
+  --outfile=node_modules/.cache/gradpath/server.mjs
+
+node node_modules/.cache/gradpath/server.mjs
+```
+
+Keep that backend terminal open. In a second terminal at the same repository root, run `npm run dev` if Vite is not already running. Re-run the bundle command after backend code or candidate changes; this direct Node command does not watch source files. The generated bundle is inside ignored `node_modules`.
+
+This bypasses the `tsx` loader; it does not establish that `npm run server:dev` itself was fixed. Ian's reported macOS runtime checks apply to `2997502`. The same bundle flags and `node --check` passed locally on fix candidate `bc6f21b` using Windows/Node 26.13; that compile/syntax check did not start the backend or perform a database/sign-in check. Record actual runtime results in the [acceptance record](sprint-3-acceptance.md).
 
 ## Runtime database permissions
 
