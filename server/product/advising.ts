@@ -79,8 +79,11 @@ export async function advisorCreate(db: PrismaClient, advisor: bigint, body: unk
         data: { user_id: user.id, preferred_name: fullName.slice(0, 60), student_status: 'Current student' },
         select: { user_id: true },
       })
+      // PostgreSQL rounds timestamp(0) to the nearest second. Truncate here so
+      // the new assignment is active when the browser immediately opens it.
+      const assignedAt = new Date(Math.floor(Date.now() / 1_000) * 1_000)
       await tx.advisor_assignments.create({
-        data: { advisor_user_id: advisor, student_user_id: user.id },
+        data: { advisor_user_id: advisor, student_user_id: user.id, assigned_at: assignedAt },
         select: { student_user_id: true },
       })
       await tx.profile_change_events.create({
