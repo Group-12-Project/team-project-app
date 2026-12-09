@@ -1,5 +1,7 @@
 # GradPath remaining features for Ian
 
+Historical December 8 handoff. The seven product areas and Preferences were subsequently integrated through #85. Use the [current Sprint 3 report](sprints/sprint-3-report.md), [verification record](sprints/sprint-3-verification.md), and [demo guide](product-demo.md) for delivered functionality and current limitations.
+
 December 8, 2026. Inventory of the full product backlog against the pushed Sprint 3 code, using the [canonical seven-feature index #27](https://github.com/Group-12-Project/team-project-app/issues/27). This covers the broader app, not just Sprint 3 acceptance. It does not assign all implementation to Ian or assume unpushed work is absent.
 
 ## Preserve the implemented work

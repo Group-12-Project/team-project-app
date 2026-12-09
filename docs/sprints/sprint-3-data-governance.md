@@ -1,81 +1,70 @@
-# Sprint 3 data governance procedures
+# Sprint 3 data governance and operating procedures
 
-Prepared December 8, 2026 for [#70](https://github.com/Group-12-Project/team-project-app/issues/70), building on Ian's security analysis and Devin's backend controls at [2997502](https://github.com/Group-12-Project/team-project-app/commit/29975026fc050b75133d7d747b8d6b1007df040e). John coordinates this documentation with Codex assistance. The procedures below are proposed for team review; named people, retention dates, and shared-environment settings still require confirmation.
+Updated December 9, 2026 for the fictional course project at merged application [62dea86](https://github.com/Group-12-Project/team-project-app/commit/62dea86d1c7f462a823ef204c385cb15a0ccd2a5). John prepared the closeout with Codex assistance. This record documents actual controls, reported operation, recommended procedures, and the decisions still requiring the team/environment owner.
 
-## Scope and responsibilities
+## Data and purpose
 
-Sprint 3 uses fictional, pre-provisioned student accounts. Keep the fixtures in documented local or disposable test databases. The application does not connect to university records. Using real student records would require a separate review of institutional authorization, classification, storage, retention, and access requirements.
-
-| Responsibility | Procedure | Person to confirm |
+| Data | Purpose and access | Retention/cleanup status |
 | --- | --- | --- |
-| Review coordination | John collects review results and decisions, links evidence to #66/#70/#72/#73, and records unresolved limits. | John; this documentation is underway. |
-| Database administration | The actual environment owner controls migration credentials, account removal, grants, and shared changes. Devin reviews the backend requirements with that owner. | Devin identifies the environment and owner; no owner is inferred from authorship. |
-| Backup custody | The independent restore operator controls the archive used for the drill and confirms cleanup of the archive and recovery database after recording results. The creator keeps custody until any private handoff to that operator is recorded. | Ian agrees with operator custody. Devin performed the independent drill and reports its disposable cluster and archives cleaned up. Name an operator for future drills. |
-| Application review | Each reviewer records the candidate SHA, environment, checks, and results. Ian's implementation/CI evidence and another teammate's restore demonstration remain distinct records. | Reviewers confirm their own checks in the [acceptance record](sprint-3-acceptance.md). |
+| Fictional accounts, profiles, academic records, interests and goals | PostgreSQL supports sign-in, planning and advising. Student lifecycle status is distinct from student/advisor/admin permissions. Students access their own data. Advisors access active assignments through server checks. | Keep demonstration fixtures available for course review. A final disposal date and evidence-retention requirement have not been supplied. |
+| Password hashes | Salted scrypt verification. Provision passwords privately and keep them out of reports, screenshots and commits. | Disable a removed account and revoke its sessions. Credential rotation is a separate operator action. |
+| Session digests | Eight-hour sessions with browser HttpOnly/SameSite cookies and captured edit context. | Expired sessions fail authentication. Sign-out and credential reprovisioning revoke sessions. General expired-row cleanup needs an agreed owner/cadence. |
+| Change metadata | Actor/profile references, timestamps and field names support attribution. Self-service history is account-scoped and bounded. | The API limit is a display limit. Historical rows persist until an approved cleanup action. |
+| Reviews, plans and preferences | Validated, owned records. Eligible authors edit their own review, and only a moderator publishes it. | Preserve demonstration state for review. Approval and stored content are subject to the same fictional-data scope. |
+| Recovery archives | Private, ignored local storage for an explicitly chosen fictional database. Archives may contain password hashes. Session rows are excluded. | The drill operator retains custody and confirms removal of disposable targets/archives after recording sanitized results. Devin reports cleanup of his independent macOS drill. |
+| Logs, screenshots, CI and course videos | Evidence of functionality and engineering decisions. | Keep only sanitized evidence for the instructor's required review period. The exact retention period and recording links remain for the team to provide. |
 
-## Data inventory and access
+No real institutional student records are part of this workflow. A future real-data deployment requires authorized sources, classification, approved storage and access, retention, and incident procedures established with the institution. This document makes no legal-compliance finding.
 
-| Data and purpose | Storage and permitted access | Retention and cleanup proposal |
+## Responsibilities and actual environment evidence
+
+| Environment or duty | Recorded operator/responsibility | Verification boundary |
 | --- | --- | --- |
-| Fictional student identity, academic profile, goals, and interests | PostgreSQL. Signed-in students access their own profile through the API. Only preferred name, academic interests, and career goal are editable through that interface. | Preserve the disposable fixtures through the required demonstration/review period, then let the database owner remove the disposable database after confirming course evidence requirements. Team confirms the cutoff. |
-| Password verification hashes | PostgreSQL users. Provision plaintext passwords privately; the runtime role reads hashes to verify sign-in. | Disable access and revoke sessions when an account is removed or credentials are suspected exposed. Do not copy hashes or passwords into evidence. |
-| Session token digests | PostgreSQL sessions. The browser receives an HttpOnly cookie; the database holds the digest and expiry. | Authentication rejects expired sessions after eight hours. Sign-out revokes the current session, and reprovisioning credentials revokes that account's sessions. Broader scheduled deletion is not implemented; the owner must agree a cleanup procedure. |
-| Profile-change metadata | PostgreSQL history stores actor/profile references, time, and changed-field names. The API scopes reads to the signed-in account and returns at most 100 events. | Keep with the fictional profile until the agreed course cleanup. The response limit does not delete older rows. No automatic history-retention job is implemented. |
-| Recovery archives | Ignored, private local `.local-postgres/backups` directory. Archives include hashes and profile data. All session rows are omitted; the session table structure remains. | Delete drill archives after results are recorded and any failed restore is investigated. An archive needed for further review stays private with a named custodian and an agreed deletion date. Devin reports cleanup completed for his independent drill. |
-| Logs and classroom evidence | Local diagnostics and CI logs; share sanitized check results, commit links, and fictional UI screenshots. | Retain sanitized evidence for the instructor's required period. Exclude connection strings, passwords, hashes, cookies, and raw archives. Confirm the evidence-retention requirement before deleting it. |
+| Project coordination and document closeout | John coordinates evidence, review, and release preparation. | This is a functional project responsibility, not an invented formal Scrum appointment. |
+| Backend and database implementation | Devin implemented backend controls/grants and prepared #84/#85. | Authorship alone does not identify ownership of a hosted database account. |
+| Recovery and automated verification | Ian implemented the recovery and browser tooling. Devin's separate Codex-assisted macOS drill/cleanup was relayed by John. | Preserve the AI-assisted execution distinction. A separate personal terminal recheck was described as planned. |
+| CI disposable PostgreSQL | GitHub runner creates isolated fixtures and restricted runtime credentials for the verification harness. | [Run 48357613002](https://github.com/Group-12-Project/team-project-app/actions/runs/48357613002) passes permitted operations and denials, restore integrity, and browser/API checks. |
+| John's local Windows practice copy | Codex-assisted setup on John's computer used a new fictional database, migration login, and restricted runtime login. | Startup and advisor/moderation API checks passed. Browser automation was unavailable. Native Windows archive permission checks remain limited. |
+| Shared hosted demo | John reports that Devin prepared the hosted instance and supplied fictional accounts. | Actual database owner, authorized migration operator, grants, provider backup configuration and retention need confirmation. A reachable website does not establish those settings. |
 
-The runtime role's granted access spans accounts at the database level. The API supplies the account boundary; a stolen database login would have a wider impact than one stolen browser session. Protect runtime credentials separately from migration credentials. Shared hosting/backup locations and actual runtime grants remain unverified.
+## Account and permission procedure
 
-## Provisioning and migration procedure
+1. Identify the target environment and authorized operator before changing shared data or grants.
+2. Apply reviewed migrations with the migration login. Preserve existing rows, sequences, constraints, and transaction permissions.
+3. Use both [Sprint 3 grants](../../scripts/sprint3-runtime-grants.sql) and [full-app grants](../../scripts/full-app-runtime-grants.sql) for the restricted runtime login.
+4. Configure the server with runtime credentials, keep migration credentials separate, and verify allowed and denied operations under the actual intended login.
+5. Provision fixture credentials through ignored private configuration using the documented seed. Remove provisioning plaintexts from the server environment afterward.
+6. To remove access, disable the account and revoke its browser sessions. End advisor assignments as appropriate. Revoke or rotate database credentials separately if database access changes.
+7. Record the operator, date, reviewed revision, actions and sanitized outcomes.
 
-Before finalizing shared access, complete this environment register with actual people and sanitized checks. Implementation authorship does not authorize migration access.
+The local quickstart can use a local owner for convenience. It is a fictional development mode. It cannot establish that the hosted runtime has the restricted grants.
 
-| Environment | Owner and authorized migration operator | Runtime grant verification |
-| --- | --- | --- |
-| Devin's disposable macOS restore drill | Devin is the reported operator; the isolated harness used local owner credentials and removed the disposable cluster after the drill. This does not identify an owner for a separate shared database. | The isolated drill passed, as reported by Devin; no shared grants are inferred. |
-| Each teammate's local development database | Its actual operator must identify the owner and who can apply migrations before further use. | Record whether the app uses the restricted role or the local owner login. |
-| Shared/hosted database, if used | Actual owner and authorized migration operator still to be named for that environment. | Unverified until the intended runtime login is checked in that environment. |
+## Backup, recovery and cleanup procedure
 
-1. Identify the database, its owner, and whether it is a disposable local database or a shared environment. Obtain the owner's review before any shared change.
-2. Apply reviewed migrations with the migration login. Preserve required sequence and transaction permissions.
-3. Provision the fictional accounts using private environment values as described in the [backend guide](sprint-3-backend.md). Remove provisioning passwords from the application environment afterward.
-4. Create the restricted runtime login and apply the [runtime grants](../../scripts/sprint3-runtime-grants.sql). Switch the application connection to that login. Merely using two differently named URL variables does not prove that permissions differ.
-5. Run the documented session/grant suite in a separate disposable database. Record permitted operations and the expected denials without connection strings. Repeat environment-specific grant checks under the intended shared runtime account before claiming shared permissions are verified.
+The [recovery guide](sprint-3-recovery.md) and isolated harness require a new, explicitly named recovery target. Verify the source cluster identity and reject source/shared/ambiguous targets before a restore.
 
-The abbreviated local quickstart leaves the local cluster owner as the application login unless the operator performs the runtime-role steps. It can support a fictional UI demo; it does not demonstrate least-privilege runtime operation.
+The operator keeps custody of archives, uses private local storage, and records edited fields, related interests/history, second-account isolation, rejection of old sessions, and target refusal. The operator confirms exact disposable database and archive names before cleanup. Preserve sanitized evidence rather than raw archives.
 
-## Access removal and incident procedure
+An archive retained for an unresolved drill needs a named custodian and a deletion trigger. Future shared/provider backups, schedules and encryption require the actual environment owner's evidence. The automated local drill does not verify provider backups.
 
-For course fixture access, the database owner disables the affected account and revokes its sessions. The backend checks active account status on protected requests. A person who holds database credentials requires separate credential revocation or rotation; signing out a browser does not revoke a database login.
+## Proposed course-fixture retention decision
 
-For a suspected course-project exposure, privately report the time, affected component, and sanitized symptoms to the project maintainer and course contact. The responsible owner revokes affected access and coordinates investigation. Keep credentials and raw records out of public issues. Record the corrective work and review result under #70.
+Keep the fictional demo database available until required grading/review is complete. After the course submitter confirms that sanitized evidence is sufficient, the actual environment owner approves removal of the disposable fixture database and archives. Retain sanitized submission evidence for the instructor's required period.
 
-For suspected incidents involving university information resources, follow [OneIT's reporting guideline](https://oneit.charlotte.edu/resources/standards-guidelines/standard-for-managing-information-security-incidents/guideline-for-reporting-information-security-incidents/), which calls for immediate reporting to OneIT. Team discussion does not replace that reporting route. Follow OneIT's directions for preserving a potentially compromised university system.
+This is the documented proposal. The team has not supplied an approved cutoff, the evidence-retention requirement, or the operator/cadence for expired-session and history cleanup. Record the actual decision under [#70](https://github.com/Group-12-Project/team-project-app/issues/70) before claiming an operating policy is approved.
 
-## Recovery and deletion procedure
+## Incident handling and institutional scope
 
-Follow the [recovery guide](sprint-3-recovery.md) in a supported environment, using a private local cluster and a new recovery database. Record an edited profile, its interests/history, and the other account's isolation before and after restore. Confirm old sessions do not carry into the recovered database. Never use the source/shared database as the restore target.
+Report suspected project exposure privately to the project coordinator and actual database owner. Record time, affected component and sanitized symptoms. Revoke affected access, preserve necessary sanitized evidence, investigate the cause, and record the resolution. Do not post credentials or raw records.
 
-After verification, the operator confirms the exact recovery database and archive names before removing only those disposable items. Record cleanup or a remaining private archive custodian and deletion date. Keep the source database intact. Shared-environment backups, encryption, schedules, and retention remain separate decisions for the actual owner.
+The prior draft identified university information-classification, student-record and incident-reporting policy sources for a future institutional deployment. Their applicability and current wording require institutional review before using real records. No such deployment is approved by this course-fixture procedure.
 
-## Institutional references and unresolved questions
+## Decisions still requiring input
 
-References checked December 8, 2026:
+- Actual hosted database owner and authorized migration operator, with sanitized runtime-grant evidence.
+- Course-fixture and sanitized-evidence retention requirements and disposal trigger.
+- Expired-session/history cleanup owner and cadence.
+- Actual project/course incident contact.
+- Team review/understanding of this procedure and the security analysis.
 
-- [University Policy 402](https://legal.charlotte.edu/policies/up-402/) addresses student education-record access, confidentiality, disclosure, and amendment. A fictional prototype is not evidence that a real-record deployment meets those requirements.
-- [OneIT's information-classification standard](https://oneit.charlotte.edu/resources/standards-guidelines/standard-for-information-classification/) requires appropriate classification of university information. Confirm the responsible data owner and applicable classification before introducing university-managed data.
-- [OneIT's incident-reporting guideline](https://oneit.charlotte.edu/resources/standards-guidelines/standard-for-managing-information-security-incidents/guideline-for-reporting-information-security-incidents/) identifies the reporting route for suspected incidents involving university information resources.
-
-Questions for any future real-data deployment are the approved data source/owner, applicable classification, authorized users, approved storage and backup locations, required retention/deletion schedule, and incident responsibility. This sprint records those unresolved questions and makes no legal or institutional compliance claim.
-
-## Decisions awaiting team review
-
-Ian's feedback supports custody by the independent restore operator and confirmation of cleanup after recording the result. Devin subsequently reported completing that independent drill and cleanup, and supported the proposed access/custody separation. Both reports were relayed by John on December 8. Approved retention cutoffs, the separate sanitized-evidence retention period, and the expired-session deletion owner/cadence remain undecided. Eight-hour session expiry prevents access but does not itself delete all expired rows.
-
-- [ ] Identify the actual database environment owner and verify any shared runtime grants.
-- [x] Record the completed independent drill operator and cleanup: Devin reports both the disposable cluster and archives cleaned up. Assign custody separately for any future archive.
-- [ ] Accept or amend the proposed fictional-data retention and cleanup procedure; record the cutoff and evidence-retention requirement.
-- [ ] Agree the expired-session cleanup operator and procedure.
-- [ ] Confirm the project/course contact and record the reviewer's name, date, candidate SHA, and changes requested.
-
-No team approval or personal demonstration is implied by this draft. Record actual replies in the [acceptance record](sprint-3-acceptance.md).
+The deliverable records the implemented safeguards and the unresolved operating decisions explicitly. It does not replace human approval with an automated test result.

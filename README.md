@@ -1,30 +1,23 @@
 # GradPath
 
-[Product demo setup and walkthrough](docs/product-demo.md)
+GradPath supports role-aware profiles, course search/comparison and reviews, degree progress and semester plans, assigned-student advising, goals/recommendations, a skills library, and scheduling preferences. The course demonstration uses fictional PostgreSQL records.
 
-The [Sprint 3 report](docs/sprints/sprint-3-report.md) links the security analysis, verification, project history, and submission draft.
+[Product setup and walkthrough](docs/product-demo.md) · [Sprint 3 report](docs/sprints/sprint-3-report.md) · [R4 submission file](docs/sprints/r4-submission.txt) · [R4 release](https://github.com/Group-12-Project/team-project-app/releases/tag/R4)
 
-Sprint 3 adds session-protected profile access and profile-change history to the
-Sprint 2 PostgreSQL/Prisma backend. See the [Sprint 3 backend setup and handoff](docs/sprints/sprint-3-backend.md)
-for migrations, fictional account provisioning, runtime database grants, and verification.
-The browser integration uses the [Sprint 3 session and profile API contract](docs/sprints/sprint-3-session-contract.md).
+Sprint 3 adds verified sessions, scoped profile-change history, and isolated recovery to the Sprint 2 profile baseline. Product PRs #83 and #84 were combined in #85. The application is integrated at `62dea86`; the closeout release also contains updated documentation.
 
-For the broader product roadmap, see the [remaining-feature handoff for Ian](docs/full-app-feature-handoff.md).
+See the [verification matrix](docs/sprints/sprint-3-verification.md), [security analysis](docs/sprints/sprint-3-security-analysis.md), [governance procedures](docs/sprints/sprint-3-data-governance.md), and [acceptance record](docs/sprints/sprint-3-acceptance.md) for test evidence, review status, and remaining operating decisions.
 
-Review the [security analysis](docs/sprints/sprint-3-security-analysis.md),
-[data governance procedures](docs/sprints/sprint-3-data-governance.md), and
-[team acceptance and R4 checklist](docs/sprints/sprint-3-acceptance.md) before final acceptance.
+## Team contributions
 
-## Sprint 3 team and review responsibilities
-
-| Member | Recorded implementation or current coordination |
+| Member | Recorded implementation and coordination |
 | --- | --- |
-| Devin (`dsehgal-projects`) | Session/profile/history backend, migration, runtime grants, and backend verification in #75; integration review found a cross-tab save blocker. Independent recovery/cleanup reported passed. |
-| Ian (`Ian-Peterson`) | Recovery, frontend integration, CI/browser verification, and initial Sprint 3 submission drafts in #76-#78. |
-| Nick (`nwhitton-hash`) | Proposed frontend owner; John reports current work. Branch/PR comparison and contribution evidence pending. |
-| John (`johnmi-works`) | Sprint issue planning, security/governance review and procedures, Scrum evidence, and release/submission coordination. |
+| Devin (`dsehgal-projects`) | Sessions/history #75, backend APIs/grants #84, integrated schema and shared write behavior #85, and relayed macOS recovery verification. |
+| Ian (`Ian-Peterson`) | Planning helpers #40, recovery #76, session UI #77, initial integration #78/#81, connected product UI #83, and API/browser verification. |
+| Nick (`nwhitton-hash`) | Earlier UI/profile work and Sprint 3 Windows PostgreSQL startup fix with verification in #82. His final-presentation topic is UI and usability. |
+| John (`johnmi-works`) | Project/backlog coordination, API contract and integration setup, security/governance #79, cross-tab fix #80, deterministic integration-test fixture correction, and verification/release coordination. Codex assisted the work. |
 
-Implementation responsibilities do not establish Scrum titles. The team must confirm its actual Scrum roles and record them with real review/standup evidence under #72.
+The [activity record](docs/sprints/sprint-3-activity-log.md) links source evidence. Formal Scrum appointments and additional standup records require actual team input. Presentation topics preserve the original implementation authorship.
 
 ## Sprint 2 baseline references
 
