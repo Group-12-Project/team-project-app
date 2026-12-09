@@ -4,7 +4,7 @@ The product uses fictional records in PostgreSQL. It starts from the Sprint 3 pr
 
 ## Start on a Mac
 
-Use Node 24 and PostgreSQL 17. Run the following from a fresh checkout of the product branch. These ports let an existing GradPath checkout keep running separately.
+Use Node 24 and PostgreSQL 17. Run the following from a fresh checkout of merged `main` or the `R4` tag. These ports let an existing GradPath checkout keep running separately.
 
 ```zsh
 npm ci

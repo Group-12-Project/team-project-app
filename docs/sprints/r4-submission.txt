@@ -1,0 +1,35 @@
+GradPath — Sprint 3 / R4
+Team: Group 12 — John, Devin, Ian Peterson, Nick
+Repository: https://github.com/Group-12-Project/team-project-app
+Release and final tag: https://github.com/Group-12-Project/team-project-app/releases/tag/R4
+Release source: https://github.com/Group-12-Project/team-project-app/tree/R4
+Application integration commit: 62dea86d1c7f462a823ef204c385cb15a0ccd2a5
+Application integration PR: https://github.com/Group-12-Project/team-project-app/pull/85
+Verified application candidate: 4f301bf0def8cc1ec99e97bff7dcc01bd2fa7942
+Application verification: https://github.com/Group-12-Project/team-project-app/actions/runs/48357613002
+Final release verification and revision: recorded in the R4 release notes
+
+Delivered Sprint 3 user stories:
+#63 Sign in and access only your own profile — https://github.com/Group-12-Project/team-project-app/issues/63
+#64 View protected profile-change history — https://github.com/Group-12-Project/team-project-app/issues/64
+#65 Back up and recover stored student profiles — https://github.com/Group-12-Project/team-project-app/issues/65
+
+Sprint 3 report: https://github.com/Group-12-Project/team-project-app/blob/R4/docs/sprints/sprint-3-report.md
+Security analysis: https://github.com/Group-12-Project/team-project-app/blob/R4/docs/sprints/sprint-3-security-analysis.md
+Data governance: https://github.com/Group-12-Project/team-project-app/blob/R4/docs/sprints/sprint-3-data-governance.md
+Verification and story evidence: https://github.com/Group-12-Project/team-project-app/blob/R4/docs/sprints/sprint-3-verification.md
+Activity, contributions, reflection: https://github.com/Group-12-Project/team-project-app/blob/R4/docs/sprints/sprint-3-activity-log.md
+Acceptance and course-delivery record: https://github.com/Group-12-Project/team-project-app/blob/R4/docs/sprints/sprint-3-acceptance.md
+Burndown data: https://github.com/Group-12-Project/team-project-app/blob/R4/docs/sprints/sprint-3-burndown.csv
+Project board: https://github.com/orgs/Group-12-Project/projects/1/views/6
+Product demo video: https://drive.google.com/file/d/1c1Wn1281mupYn5YuekTxxnE6qNWaVvlr/view?usp=sharing
+Product demo duration: 7 minutes 49.48 seconds (MP4 metadata); anonymous video access verified
+Product setup and walkthrough: https://github.com/Group-12-Project/team-project-app/blob/R4/docs/product-demo.md
+
+Scope and limitations:
+The R4 code also includes the integrated product flows from #83 and #84.
+Fictional data only. Runtime grants are verified in disposable tests; actual hosted owner/grants and retention/cleanup decisions require confirmation.
+#74 availability hardening is deferred. #86 tracks the unverified hosted review-writing report.
+The product-demo link and duration are recorded above. Final slide/presentation links, all-member participation and scenario checks, and course upload confirmation are recorded separately when supplied.
+The instructor-specific submission-text field order was not provided. Confirm this file against any prescribed course template before uploading.
+AI assistance was used for implementation, testing, review, and documentation.
