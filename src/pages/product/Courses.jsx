@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { FormFeedback, LoadProduct, ProductHeading, ProductSearch } from './shared.jsx'
 import { useProduct } from './useProduct.js'
 
-export function roundRating(value) {
+function roundRating(value) {
   return value == null ? 'Unavailable' : `${value.toFixed(1)} / 5`
 }
 
