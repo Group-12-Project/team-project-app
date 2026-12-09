@@ -23,7 +23,9 @@ try {
   const address = vite.httpServer.address()
   assert(address && typeof address !== 'string')
   browser = await chromium.launch()
-  const page = await browser.newPage({ viewport: { width: 375, height: 812 } })
+  // Use an explicit context so the regression can open multiple tabs sharing cookies.
+  const context = await browser.newContext({ viewport: { width: 375, height: 812 } })
+  const page = await context.newPage()
   page.setDefaultTimeout(10000)
   page.on('response', (response) => {
     const { pathname } = new URL(response.url())
