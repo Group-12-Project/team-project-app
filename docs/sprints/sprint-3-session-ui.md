@@ -21,3 +21,19 @@ This change delivers the browser portion of [#63](https://github.com/Group-12-Pr
 Run `npm test` for sign-in failure and recovery, keyboard submission, history refresh and retry, session loss during a save, account switching, and stale responses. The GitHub Actions job also runs a Chromium check using two fictional accounts and the disposable PostgreSQL cluster from the recovery drill. The browser check covers keyboard sign-in and sign-out, viewport widths of 375 and 1280 pixels, save-to-history, session loss, account switching, and reload. Results are recorded in GitHub Actions. Team review and presentation evidence are tracked separately.
 
 AI assistance was used for the UI, tests, and documentation.
+
+## Cross-tab save regression
+
+Devin reported that application code at `2997502` accepted a student A draft
+after another tab signed in as student B, changing B's profile and history.
+The fix captures the session's edit context at sign-in/session check and sends
+it on profile/history reads and saves. The backend rejects stale or missing
+save contexts before any write. The stale tab clears its draft and returns to
+sign-in without signing out the other tab's current session.
+
+The Chromium regression opens an editor for A, switches the shared cookie to B
+in another tab, attempts the A save, and requires `409 SESSION_CHANGED`. It then
+compares both profiles and both histories with their pre-save values. The HTTP
+suite also covers missing contexts and replacement sessions for the same user.
+Run the updated isolated verification on the fix candidate before lifting the
+merge hold. Results on the original `2997502` alone do not verify this fix.

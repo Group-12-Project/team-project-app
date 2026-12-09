@@ -27,13 +27,16 @@ try {
   const address = server.address()
   assert(address && typeof address !== 'string')
   const base = `http://127.0.0.1:${address.port}`
-  const request = (path: string, method = 'GET', cookie = '', body?: object, origin?: string) =>
+  const contexts = new Map<string, string>()
+  const request = (path: string, method = 'GET', cookie = '', body?: object, origin?: string,
+    context: string | null = contexts.get(cookie) ?? null) =>
     fetch(base + path, {
       method,
       headers: {
         ...(cookie && { cookie }),
         ...(body && { 'content-type': 'application/json' }),
         ...(origin && { origin }),
+        ...(context !== null && { 'X-GradPath-Edit-Context': context }),
       },
       ...(body && { body: JSON.stringify(body) }),
     })
@@ -66,7 +69,11 @@ try {
       assert(setCookie.includes(flag))
     }
     assert.deepEqual(await response.json(), { authenticated: true })
-    return setCookie.split(';')[0]
+    const cookie = setCookie.split(';')[0]
+    const context = response.headers.get('X-GradPath-Edit-Context')
+    assert(context && /^[A-Za-z0-9_-]{43}$/.test(context))
+    contexts.set(cookie, context)
+    return cookie
   }
 
   const first = await signIn(0)
@@ -88,6 +95,22 @@ try {
   const secondBefore = await profile(second)
   assert.equal(before.id, demoAccounts[0].publicId)
   assert.equal(secondBefore.id, demoAccounts[1].publicId)
+  // Model an A editor sending its draft after the browser cookie changed to B in another tab.
+  const staleDraft = { preferredName: 'A draft must never change B', academicInterests: ['Private draft'] }
+  const staleSave = await request('/api/profile', 'PATCH', second, staleDraft, base, contexts.get(first)!)
+  assert.equal(staleSave.status, 409)
+  assert.equal((await staleSave.json()).error.code, 'SESSION_CHANGED')
+  assert.equal((await request('/api/profile', 'PATCH', second, staleDraft, base, null)).status, 409)
+  assert.deepEqual(await profile(first), before)
+  assert.deepEqual(await profile(second), secondBefore)
+  assert.deepEqual(await history(first), [])
+  assert.deepEqual(await history(second), [])
+  // Even a replacement session for the same student cannot adopt an old editor.
+  const replacement = await signIn(0)
+  assert.equal((await request('/api/profile', 'PATCH', replacement, staleDraft, base, contexts.get(first)!)).status, 409)
+  assert.deepEqual(await profile(replacement), before)
+  assert.deepEqual(await history(replacement), [])
+  assert.equal((await request('/api/auth/sign-out', 'POST', replacement, undefined, base)).status, 204)
   assert.equal((await request('/api/profile?id=' + secondBefore.id, 'GET', first)).status, 400)
   assert.equal((await request('/api/profile/history?id=' + secondBefore.id, 'GET', first)).status, 400)
   assert.equal((await request('/api/profile/history', 'DELETE', first)).status, 405)
@@ -172,7 +195,7 @@ try {
       return adapterError?.cause?.originalCode === '42501'
     })
   }
-  console.log('Sprint 3 session, isolation, profile history, rollback, and runtime permissions checks passed.')
+  console.log('Sprint 3 session, cross-tab stale-save rejection, isolation, profile history, rollback, and runtime permissions checks passed.')
 } finally {
   await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()))
   await Promise.all([admin.$disconnect(), runtime.$disconnect()])

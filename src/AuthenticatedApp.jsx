@@ -13,7 +13,7 @@ function SessionScreen({ children }) {
   )
 }
 
-function SignIn({ onSignIn, expired }) {
+function SignIn({ onSignIn, expired, changed }) {
   const emailInput = useRef(null)
   const passwordInput = useRef(null)
   const [state, setState] = useState('ready')
@@ -25,8 +25,8 @@ function SignIn({ onSignIn, expired }) {
     const fields = new FormData(event.currentTarget)
     setState('submitting')
     try {
-      await sessionApi.signIn(fields.get('email').trim(), fields.get('password'))
-      onSignIn()
+      const editContext = await sessionApi.signIn(fields.get('email').trim(), fields.get('password'))
+      onSignIn(editContext)
     } catch (error) {
       passwordInput.current.value = ''
       setState(error.code === 'INVALID_CREDENTIALS' ? 'invalid' : 'error')
@@ -41,6 +41,7 @@ function SignIn({ onSignIn, expired }) {
     <SessionScreen>
       <h1 id="session-heading">Sign in to GradPath</h1>
       {expired && <p role="status">Your session ended. Sign in again to continue.</p>}
+      {changed && <p role="status">Your session changed in another tab. Sign in again to continue.</p>}
       {state === 'invalid' && <p role="alert">The email or password is incorrect.</p>}
       {state === 'error' && <p role="alert">We could not confirm sign-in. Please try again.</p>}
       <form className="session-form" onSubmit={submit} aria-busy={state === 'submitting'}>
@@ -62,7 +63,7 @@ export default function AuthenticatedApp() {
   const [screen, setScreen] = useState({ name: 'checking' })
   const [retry, setRetry] = useState(0)
 
-  const openSession = useCallback(() => {
+  const openSession = useCallback((editContext) => {
     const controller = new AbortController()
     const { signal } = controller
     const guarded = async (send) => {
@@ -72,10 +73,10 @@ export default function AuthenticatedApp() {
         signal.throwIfAborted()
         return result
       } catch (error) {
-        if (error.status === 401 && !signal.aborted) {
+        if ((error.status === 401 || error.code === 'SESSION_CHANGED') && !signal.aborted) {
           controller.abort()
           window.location.hash = '#/profile'
-          setScreen({ name: 'signed-out', expired: true })
+          setScreen({ name: 'signed-out', expired: error.status === 401, changed: error.code === 'SESSION_CHANGED' })
         }
         throw error
       }
@@ -84,18 +85,18 @@ export default function AuthenticatedApp() {
       name: 'signed-in',
       controller,
       repository: {
-        load: () => guarded(() => profileApi.load(signal)),
-        save: (profile) => guarded(() => profileApi.save(profile, signal)),
-        history: () => guarded(() => profileApi.history(signal)),
+        load: () => guarded(() => profileApi.load(signal, editContext)),
+        save: (profile) => guarded(() => profileApi.save(profile, signal, editContext)),
+        history: () => guarded(() => profileApi.history(signal, editContext)),
       },
     })
   }, [])
 
   useEffect(() => {
     const controller = new AbortController()
-    sessionApi.check(controller.signal).then((authenticated) => {
+    sessionApi.check(controller.signal).then(({ authenticated, editContext }) => {
       if (controller.signal.aborted) return
-      if (authenticated) openSession()
+      if (authenticated) openSession(editContext)
       else setScreen({ name: 'signed-out' })
     }).catch(() => {
       if (!controller.signal.aborted) setScreen({ name: 'check-error' })
@@ -116,7 +117,7 @@ export default function AuthenticatedApp() {
   }
 
   if (screen.name === 'signed-in') return <App repository={screen.repository} onSignOut={signOut} />
-  if (screen.name === 'signed-out') return <SignIn onSignIn={openSession} expired={screen.expired} />
+  if (screen.name === 'signed-out') return <SignIn onSignIn={openSession} expired={screen.expired} changed={screen.changed} />
 
   return (
     <SessionScreen>

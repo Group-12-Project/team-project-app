@@ -4,6 +4,24 @@ Browser calls use relative same-origin URLs. Vite already proxies `/api` to
 the backend. Send cookies with requests (the same-origin fetch default).
 Keep the session token out of JavaScript and browser storage.
 
+## Bind profile requests to the editor session
+
+Successful sign-in and an authenticated session check also return the
+`X-GradPath-Edit-Context` response header. This opaque context is specific to
+the session and distinct from both its HttpOnly token and stored token digest.
+Keep it only in memory with the authenticated repository that loads the profile.
+Every profile PATCH must echo it as the same request header. A missing or
+mismatched context returns `409 SESSION_CHANGED` before profile/history writes.
+Profile/history GET requests also reject a mismatched context when supplied;
+the integrated frontend sends it on all protected reads and saves.
+
+Never fetch a fresh context just before saving an existing draft: that could
+attach an old account's draft to a replacement session. On `SESSION_CHANGED`,
+clear the profile, history, and draft and show sign-in with an explanation.
+Other tabs share the cookie but do not automatically replace this tab's captured
+context. Session rotation for the same student also invalidates an old editor.
+Request/response bodies and existing field-validation shapes are unchanged.
+
 | Request | Success |
 | --- | --- |
 | `POST /api/auth/sign-in` with JSON `{"email":"demo.student@example.invalid","password":"<provisioned password>"}` | 200 `{"authenticated":true}` and a session cookie |

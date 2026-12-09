@@ -92,7 +92,41 @@ try {
   assert.equal(await history.count(), 0)
   assert(await page.evaluate(() => localStorage.length === 0 && sessionStorage.length === 0))
   assert.equal((await page.context().cookies()).some((cookie) => cookie.name === 'gradpath_session'), false)
-  console.log('Chromium Sprint 3 checks passed: keyboard sign-in and sign-out, mobile and desktop layouts, save-to-history, session loss, and account switching.')
+  stage = 'reject an A draft after another tab switches the shared cookie to B'
+  await signIn('demo.student@example.invalid', SPRINT3_BROWSER_PASSWORD_ONE)
+  await heading('Keyboard browser check').waitFor()
+  const snapshot = async (tab) => ({
+    profile: await (await tab.request.get(`http://127.0.0.1:${address.port}/api/profile`)).json(),
+    history: await (await tab.request.get(`http://127.0.0.1:${address.port}/api/profile/history`)).json(),
+  })
+  const firstBefore = await snapshot(page)
+  await page.getByRole('button', { name: 'Edit profile' }).click()
+  await page.getByLabel('Preferred name').fill('A draft must not overwrite B')
+  const otherTab = await page.context().newPage()
+  await otherTab.goto(`http://127.0.0.1:${address.port}/#/profile`)
+  await otherTab.getByRole('heading', { name: 'Keyboard browser check', exact: true }).waitFor()
+  await otherTab.getByRole('button', { name: 'Sign out', exact: true }).click()
+  await otherTab.getByLabel('University email').fill('second.student@example.invalid')
+  await otherTab.getByLabel('Password', { exact: true }).fill(SPRINT3_BROWSER_PASSWORD_TWO)
+  await otherTab.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await otherTab.getByRole('heading', { name: SPRINT3_BROWSER_SECOND_NAME, exact: true }).waitFor()
+  const secondBefore = await snapshot(otherTab)
+  const staleReply = page.waitForResponse((response) =>
+    response.url().endsWith('/api/profile') && response.request().method() === 'PATCH')
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  const rejected = await staleReply
+  assert.equal(rejected.status(), 409)
+  assert.equal((await rejected.json()).error.code, 'SESSION_CHANGED')
+  await page.getByText(/your session changed in another tab/i).waitFor()
+  assert.equal(await page.getByLabel('Preferred name').count(), 0)
+  assert.deepEqual(await snapshot(otherTab), secondBefore)
+  assert.equal(secondBefore.profile.preferredName, SPRINT3_BROWSER_SECOND_NAME)
+  assert.deepEqual(secondBefore.history, { events: [] })
+  await signIn('demo.student@example.invalid', SPRINT3_BROWSER_PASSWORD_ONE)
+  await heading('Keyboard browser check').waitFor()
+  assert.deepEqual(await snapshot(page), firstBefore)
+  await otherTab.close()
+  console.log('Chromium Sprint 3 checks passed: keyboard, responsive layouts, save-to-history, session loss, account switching, and cross-tab stale-save rejection with both profiles and histories unchanged.')
 } catch {
   console.log(`Chromium check failed while attempting to ${stage}.`)
   console.log('Browser API responses:', responses.join(', ') || 'none')
